@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Noël 2026</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="snow"></canvas>
+<main class="page xmas-page">
+  <a class="back-link" href="index.html">← Menu</a>
+  <p class="tag" style="color:#ff8a8a">// NOËL 2026</p>
+  <h1><em id="title">Joyeux Noël</em></h1>
+  <p id="countdown"></p>
+  <button class="btn primary" id="openBtn" disabled>🎁 Ouvrir mon cadeau</button>
+
+  <section class="card hidden" id="gift">
+    <p class="gift-msg" id="msg"></p>
+    <p class="gift-box" id="giftTxt"></p>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script>
+(function(){
+  var C = window.CONFIG || {};
+  var $ = function(id){ return document.getElementById(id); };
+  $('title').textContent = C.noelTitle || 'Joyeux Noël 🎄';
+  $('msg').textContent = C.noelMessage || '';
+  $('giftTxt').textContent = C.noelGift || '';
+
+  // Ajoute ?preview=1 à l'adresse pour tester sans attendre la date
+  var preview = /[?&]preview=1/.test(location.search);
+  var target = new Date(C.noelUnlock || '2026-12-25T00:00:00').getTime();
+  var btn = $('openBtn'), cd = $('countdown');
+
+  function pad(n){ return String(n).padStart(2,'0'); }
+  function tick(){
+    var d = target - Date.now();
+    if (d <= 0 || preview) {
+      cd.textContent = "C'est l'heure ! 🎅";
+      btn.disabled = false;
+      return;
+    }
+    var s = Math.floor(d/1000), j = Math.floor(s/86400); s %= 86400;
+    var h = Math.floor(s/3600); s %= 3600;
+    var m = Math.floor(s/60); s %= 60;
+    cd.textContent = 'Ouverture dans ' + j + 'j ' + pad(h) + 'h ' + pad(m) + 'm ' + pad(s) + 's';
+    btn.disabled = true;
+  }
+  tick(); setInterval(tick, 1000);
+
+  btn.addEventListener('click', function(){
+    $('gift').classList.remove('hidden');
+    btn.classList.add('hidden');
+  });
+
+  // Neige
+  var cv = $('snow'), ctx = cv.getContext('2d'), flakes = [];
+  function resize(){ cv.width = innerWidth; cv.height = innerHeight; }
+  resize(); addEventListener('resize', resize);
+  for (var i = 0; i < 90; i++) flakes.push({
+    x: Math.random()*innerWidth, y: Math.random()*innerHeight,
+    r: 1 + Math.random()*3, v: .5 + Math.random()*1.2, o: Math.random()*6
+  });
+  (function loop(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    ctx.fillStyle = 'rgba(255,255,255,.8)';
+    flakes.forEach(function(f){
+      f.y += f.v; f.o += .02; f.x += Math.sin(f.o)*.5;
+      if (f.y > cv.height + 5) { f.y = -5; f.x = Math.random()*cv.width; }
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
+    });
+    requestAnimationFrame(loop);
+  })();
+})();
+</script>
+</body>
+</html>
