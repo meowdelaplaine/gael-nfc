@@ -763,38 +763,106 @@ function drawSnowflake(x, y, radius) {
 function drawNoteShape(x, y, size, color, skin) {
   ctx.save();
 
-  ctx.fillStyle = color;
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 4;
+  ctx.translate(x, y);
+
+  // Rotation légère pour donner du mouvement
+  const rotation =
+    Math.sin(performance.now() / 500) * 0.035;
+
+  ctx.rotate(rotation);
 
   ctx.shadowColor = color;
-  ctx.shadowBlur = 18;
+  ctx.shadowBlur = 20;
 
-  switch (skin.shape) {
-    case "hex":
-      polygon(x, y, size, 6, Math.PI / 6);
-      ctx.fill();
-      break;
+  // Forme d'un médiator de guitare
+  ctx.beginPath();
 
-    case "star":
-      star(x, y, size, size * 0.45, 5);
-      ctx.fill();
-      break;
+  ctx.moveTo(0, size * 1.2);
 
-    case "diamond":
-      polygon(x, y, size, 4, Math.PI / 4);
-      ctx.fill();
-      break;
+  ctx.bezierCurveTo(
+    -size * 0.35,
+    size * 0.85,
+    -size * 1.25,
+    -size * 0.35,
+    -size * 0.85,
+    -size * 0.85
+  );
 
-    case "snowflake":
-      drawSnowflake(x, y, size);
-      break;
+  ctx.bezierCurveTo(
+    -size * 0.4,
+    -size * 1.35,
+    size * 0.4,
+    -size * 1.35,
+    size * 0.85,
+    -size * 0.85
+  );
 
-    default:
-      ctx.beginPath();
-      ctx.arc(x, y, size, 0, Math.PI * 2);
-      ctx.fill();
-  }
+  ctx.bezierCurveTo(
+    size * 1.25,
+    -size * 0.35,
+    size * 0.35,
+    size * 0.85,
+    0,
+    size * 1.2
+  );
+
+  ctx.closePath();
+
+  // Dégradé du médiator
+  const gradient = ctx.createLinearGradient(
+    -size,
+    -size,
+    size,
+    size
+  );
+
+  gradient.addColorStop(0, "#ffffff");
+  gradient.addColorStop(0.22, color);
+  gradient.addColorStop(1, color);
+
+  ctx.fillStyle = gradient;
+  ctx.fill();
+
+  // Contour lumineux
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "rgba(255,255,255,0.85)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Reflet brillant
+  ctx.beginPath();
+
+  ctx.ellipse(
+    -size * 0.25,
+    -size * 0.45,
+    size * 0.28,
+    size * 0.12,
+    -0.4,
+    0,
+    Math.PI * 2
+  );
+
+  ctx.fillStyle = "rgba(255,255,255,0.7)";
+  ctx.fill();
+
+  // Symbole central selon le skin
+  ctx.fillStyle = "#07111c";
+  ctx.font = "bold " + Math.max(10, size * 0.55) + "px Arial";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  let symbol = "★";
+
+  if (skin.id === "neon") symbol = "✦";
+  if (skin.id === "shuriken") symbol = "✧";
+  if (skin.id === "dragon") symbol = "◆";
+  if (skin.id === "gold") symbol = "♛";
+  if (skin.id === "christmas") symbol = "❄";
+
+  ctx.fillText(symbol, 0, -size * 0.1);
+
+  ctx.restore();
+}
 
   if (skin.shape !== "snowflake") {
     ctx.shadowBlur = 0;
@@ -1098,61 +1166,84 @@ if (typeof window.isisSVG === "function") {
 }
 
 function drawIsis(dt) {
+  if (!storage.get("isis", 0)) return;
 
-  if (!storage.get("isis", 0)) {
-    return;
+  if (!window._isisVertical) {
+    window._isisVertical = {
+      y: -50,
+      side: "left",
+      timer: 0,
+      speed: 95
+    };
   }
 
-  // Animation de course
-  isisTimer += dt;
+  const cat = window._isisVertical;
 
-  // Isis descend à gauche et remonte à droite
-  if (isisSide === "left") {
+  cat.timer += dt;
 
-    isisY += ISIS_SPEED * dt;
+  const size = 30;
 
-    if (isisY > H + ISIS_SIZE) {
-      isisSide = "right";
-      isisY = H + ISIS_SIZE;
+  // Déplacement vertical uniquement
+  if (cat.side === "left") {
+    cat.y += cat.speed * dt;
+
+    if (cat.y > H + size) {
+      cat.side = "right";
+      cat.y = H + size;
     }
-
   } else {
+    cat.y -= cat.speed * dt;
 
-    isisY -= ISIS_SPEED * dt;
-
-    if (isisY < -ISIS_SIZE) {
-      isisSide = "left";
-      isisY = -ISIS_SIZE;
+    if (cat.y < -size) {
+      cat.side = "left";
+      cat.y = -size;
     }
-
   }
 
-  // Position horizontale fixe sur les côtés
-  const x = isisSide === "left"
-    ? 19
-    : W - 19;
+  // Position sur les bords extérieurs
+  const x = cat.side === "left" ? 16 : W - 16;
 
-  // Petit rebond pour donner l'impression de courir
-  const bounce =
-    Math.sin(isisTimer * 16) * 2;
+  const bounce = Math.sin(cat.timer * 15) * 1.5;
 
   ctx.save();
 
-  ctx.translate(
-    x,
-    isisY + bounce
+  ctx.translate(x, cat.y + bounce);
+
+  // Orientation de la course
+  ctx.rotate(
+    cat.side === "left"
+      ? Math.PI / 2
+      : -Math.PI / 2
   );
 
-  // Orientation selon le côté
-  if (isisSide === "left") {
+  const frame =
+    Math.floor(cat.timer * 8) % 2
+      ? "run1"
+      : "run2";
 
-    ctx.rotate(Math.PI / 2);
+  const image = isisImages[frame];
 
+  if (
+    image &&
+    image.complete &&
+    image.naturalWidth > 0
+  ) {
+    ctx.drawImage(
+      image,
+      -size / 2,
+      -size / 2,
+      size,
+      size
+    );
   } else {
-
-    ctx.rotate(-Math.PI / 2);
-
+    ctx.font = "27px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("🐈", 0, 0);
   }
+
+  ctx.restore();
+}
 
   // Alternance des images de course
   const frame =
