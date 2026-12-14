@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Archive</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="page" style="justify-content:flex-start">
+  <a class="back-link" href="index.html">← Menu</a>
+  <p class="tag" style="color:var(--cyan)">// ARCHIVE</p>
+  <h1>Les <em style="color:var(--cyan);text-shadow:0 0 14px rgba(25,230,255,.6)">souvenirs</em></h1>
+
+  <div class="stats">
+    <div class="stat"><b id="sTotal">0</b><span>points cumulés</span></div>
+    <div class="stat"><b id="sBest">0</b><span>meilleur score</span></div>
+    <div class="stat"><b id="sSkins">0</b><span>skins débloqués</span></div>
+    <div class="stat"><b id="sPlays">0</b><span>parties jouées</span></div>
+  </div>
+
+  <div id="list" style="width:100%;display:flex;flex-direction:column;gap:12px"></div>
+</main>
+
+<script src="config.js"></script>
+<script>
+(function(){
+  var C = window.CONFIG || {};
+  function get(k, d){ try { var v = localStorage.getItem('heroGame:' + k); return v === null ? d : JSON.parse(v); } catch(e){ return d; } }
+  var total = get('total', 0);
+  var th = C.skinThresholds || [0];
+  document.getElementById('sTotal').textContent = total.toLocaleString('fr-FR');
+  document.getElementById('sBest').textContent = get('best', 0).toLocaleString('fr-FR');
+  document.getElementById('sSkins').textContent = th.filter(function(t){ return t <= total; }).length + '/' + th.length;
+  document.getElementById('sPlays').textContent = get('plays', 0);
+
+  var list = document.getElementById('list');
+  (C.archive || []).forEach(function(a){
+    var el = document.createElement(a.url ? 'a' : 'div');
+    el.className = 'card arch-item';
+    if (a.url) el.href = a.url;
+    var d = document.createElement('span'); d.className = 'date'; d.textContent = a.date || '';
+    var h = document.createElement('h3'); h.textContent = a.title || '';
+    var p = document.createElement('p'); p.textContent = a.desc || '';
+    el.appendChild(d); el.appendChild(h); el.appendChild(p);
+    list.appendChild(el);
+  });
+  if (!list.children.length) {
+    list.innerHTML = '<p class="lead">Rien ici pour le moment.</p>';
+  }
+})();
+</script>
+</body>
+</html>
