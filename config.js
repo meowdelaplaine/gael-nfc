@@ -3,7 +3,7 @@
    ===================================================== */
 window.CONFIG = {
   // Prénom / surnom de ton pote (affiché sur l'accueil)
-  friendName: "toi",
+  friendName: "Gaël",
 
   // Points cumulés nécessaires pour débloquer chaque skin (dans l'ordre des skins)
   // [Classique, Vert Néon, Shuriken, Dragon Blade, Légende Dorée]
@@ -12,16 +12,16 @@ window.CONFIG = {
   // ---- Page Noël 2026 ----
   noelUnlock: "2026-12-25T00:00:00",   // date/heure d'ouverture du cadeau
   noelTitle: "Joyeux Noël 🎄",
-  noelMessage: "Écris ici ton message perso pour Noël. Tu peux faire plusieurs phrases !",
-  noelGift: "🎁 Ton cadeau : (décris-le ici)",
+  noelMessage: "Je te souhaite un joyeux Noël et une joyeuse nouvelle année! Je nous souhaite encore plein de jeux ensemble et de bons moments. Je ne suis pas si loin mais j'aimerais de temps en temps être plus proche de vous pour être présente lors de nos moments de vie.",
+  noelGift: "🎁 Ton cadeau : me supporter pour encore une année! signé Momo le s",
 
   // ---- Page Archive ----
   // Ajoute un bloc { ... } par ancien cadeau / souvenir
   archive: [
     {
-      title: "Premier cadeau",
+      title: "Futur emplacement de Noël 20226!",
       date: "2026",
-      desc: "Remplace ce texte par un souvenir ou un lien vers un ancien mini-site.",
+      desc: "Pour revenir sur le message même après!",
       url: ""            // ex: "https://tonpseudo.github.io/ancien-site/" (laisse vide si pas de lien)
     }
   ]
