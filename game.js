@@ -616,66 +616,118 @@ function pickPath(s) {
    ===================================================== */
 
 function drawNoteShape(x, y, size, color, skin) {
+
   ctx.save();
   ctx.translate(x, y);
 
   const t = performance.now() / 1000;
-  const s = size * 0.88;
-
-  ctx.shadowColor = color;
-  ctx.shadowBlur = 20;
-  ctx.lineWidth = 2;
+  const s = size * 1.05;
 
   /* CLASSIQUE : MÉDIATOR 3D */
 
   if (skin.shape === "pick") {
-    ctx.rotate(Math.sin(t * 2 + x) * 0.025);
+
+    function pathPick() {
+      ctx.beginPath();
+
+      ctx.moveTo(0, s * 1.08);
+
+      ctx.bezierCurveTo(
+        -s * 0.42, s * 0.9,
+        -s * 1.12, -s * 0.35,
+        -s * 0.78, -s * 0.78
+      );
+
+      ctx.bezierCurveTo(
+        -s * 0.42, -s * 1.12,
+        s * 0.42, -s * 1.12,
+        s * 0.78, -s * 0.78
+      );
+
+      ctx.bezierCurveTo(
+        s * 1.12, -s * 0.35,
+        s * 0.42, s * 0.9,
+        0, s * 1.08
+      );
+
+      ctx.closePath();
+    }
 
     // Ombre portée
     ctx.save();
-    ctx.translate(2, 5);
-    pickPath(s);
-    ctx.fillStyle = "rgba(0,0,0,0.7)";
-    ctx.shadowColor = "#000";
+    ctx.translate(0, 5);
+
+    pathPick();
+
+    ctx.fillStyle = "#000000";
+    ctx.globalAlpha = 0.7;
+    ctx.shadowColor = "#000000";
     ctx.shadowBlur = 14;
     ctx.fill();
+
     ctx.restore();
 
-    // Corps brillant
-    pickPath(s);
+    // Épaisseur du médiator
+    ctx.save();
+    ctx.translate(0, 3);
+
+    pathPick();
+
+    ctx.fillStyle = "#111827";
+    ctx.fill();
+
+    ctx.restore();
+
+    // Halo coloré
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 22;
+
+    pathPick();
 
     const gradient = ctx.createLinearGradient(
       -s, -s, s, s
     );
 
     gradient.addColorStop(0, "#ffffff");
-    gradient.addColorStop(0.18, color);
-    gradient.addColorStop(0.65, color);
-    gradient.addColorStop(1, "#101525");
+    gradient.addColorStop(0.15, color);
+    gradient.addColorStop(0.55, color);
+    gradient.addColorStop(1, "#172033");
 
     ctx.fillStyle = gradient;
     ctx.fill();
 
+    // Bord chromé
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = "rgba(255,255,255,0.9)";
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2.5;
     ctx.stroke();
 
-    // Reflet
+    // Reflet brillant
     ctx.beginPath();
+
     ctx.ellipse(
-      -s * 0.25, -s * 0.55,
-      s * 0.35, s * 0.12,
-      -0.3, 0, Math.PI * 2
+      -s * 0.25,
+      -s * 0.52,
+      s * 0.4,
+      s * 0.15,
+      -0.3,
+      0,
+      Math.PI * 2
     );
 
-    ctx.fillStyle = "rgba(255,255,255,0.75)";
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
     ctx.fill();
 
-    ctx.fillStyle = "#101525";
-    ctx.font = "bold " + Math.max(10, s * 0.55) + "px Arial";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("★", 0, -s * 0.08);
+    // Petit cercle central
+    ctx.beginPath();
+    ctx.arc(0, -s * 0.05, s * 0.25, 0, Math.PI * 2);
+
+    ctx.fillStyle = "rgba(0,0,0,0.28)";
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(255,255,255,0.7)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
   }
 
   /* CYBER GENJI : HEXAGONE FUTURISTE */
@@ -819,51 +871,112 @@ function drawNoteShape(x, y, size, color, skin) {
 
   /* LÉGENDE DORÉE : ÉTOILE PRÉCIEUSE */
 
-  else if (skin.shape === "gold") {
-    ctx.rotate(Math.sin(t * 2) * 0.12);
+   else if (skin.shape === "gold") {
 
-    starPath(0, 0, s * 1.2, s * 0.52, 5);
+    ctx.rotate(Math.sin(t * 2) * 0.08);
 
-    const gradient = ctx.createLinearGradient(
+    function starShape(radius) {
+      ctx.beginPath();
+
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 === 0
+          ? radius
+          : radius * 0.48;
+
+        const a =
+          -Math.PI / 2 +
+          i * Math.PI / 5;
+
+        const px = Math.cos(a) * r;
+        const py = Math.sin(a) * r;
+
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+
+      ctx.closePath();
+    }
+
+    // Ombre
+    ctx.save();
+
+    ctx.translate(0, 6);
+    starShape(s * 1.15);
+
+    ctx.fillStyle = "#4a2500";
+    ctx.shadowColor = "#000000";
+    ctx.shadowBlur = 16;
+    ctx.fill();
+
+    ctx.restore();
+
+    // Épaisseur métallique
+    ctx.save();
+
+    ctx.translate(0, 3);
+    starShape(s * 1.15);
+
+    ctx.fillStyle = "#a96300";
+    ctx.fill();
+
+    ctx.restore();
+
+    // Surface dorée
+    starShape(s * 1.15);
+
+    const gold = ctx.createLinearGradient(
       -s, -s, s, s
     );
 
-    gradient.addColorStop(0, "#ffffff");
-    gradient.addColorStop(0.2, "#fff2a0");
-    gradient.addColorStop(0.5, "#ffd700");
-    gradient.addColorStop(1, "#a86500");
+    gold.addColorStop(0, "#fffbe0");
+    gold.addColorStop(0.2, "#ffe875");
+    gold.addColorStop(0.45, "#ffc400");
+    gold.addColorStop(0.75, "#d58a00");
+    gold.addColorStop(1, "#fff1a0");
 
-    ctx.fillStyle = gradient;
+    ctx.fillStyle = gold;
+    ctx.shadowColor = "#ffd700";
+    ctx.shadowBlur = 24;
     ctx.fill();
 
+    // Contour
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = "#fff5c2";
+    ctx.strokeStyle = "#fff7d0";
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    ctx.fillStyle = "#fff9d9";
+    // Centre bombé
+    const center = ctx.createRadialGradient(
+      -s * 0.12, -s * 0.15, 1,
+      0, 0, s * 0.4
+    );
+
+    center.addColorStop(0, "#ffffff");
+    center.addColorStop(0.3, "#fff3a0");
+    center.addColorStop(1, "#c98200");
+
+    ctx.fillStyle = center;
+
     ctx.beginPath();
-    ctx.arc(-s * 0.2, -s * 0.2, s * 0.15, 0, Math.PI * 2);
+    ctx.arc(0, 0, s * 0.35, 0, Math.PI * 2);
     ctx.fill();
 
-    // Étincelles
+    // Éclats lumineux
     for (let i = 0; i < 4; i++) {
       const a = t * 1.5 + i * Math.PI / 2;
-      const r = s * 1.5;
+
+      const px = Math.cos(a) * s * 1.5;
+      const py = Math.sin(a) * s * 1.5;
 
       ctx.fillStyle = "#ffffff";
+      ctx.shadowColor = "#ffd700";
+      ctx.shadowBlur = 12;
+
       ctx.beginPath();
-      ctx.arc(
-        Math.cos(a) * r,
-        Math.sin(a) * r,
-        1.5,
-        0,
-        Math.PI * 2
-      );
+      ctx.arc(px, py, 2, 0, Math.PI * 2);
       ctx.fill();
     }
   }
-
   /* NOËL : FLOCON CRISTALLIN */
 
   else if (skin.shape === "snowflake") {
@@ -1013,30 +1126,140 @@ function drawTrack() {
 
   ctx.restore();
 
-  for (let lane = 0; lane < 4; lane++) {
-    const x = laneX(lane, HIT_Y + 35);
-    const color = skin.colors[lane];
+  /* =====================================
+   BOUTONS DE FRAPPE PREMIUM
+   ===================================== */
 
-    ctx.save();
+for (let lane = 0; lane < 4; lane++) {
 
-    ctx.fillStyle = color;
+  const x = laneX(lane, HIT_Y + 35);
+  const y = HIT_Y + 35;
+
+  const color = skin.colors[lane];
+
+  const active = laneFlash[lane] > 0;
+
+  ctx.save();
+
+  // Ombre au sol
+  ctx.beginPath();
+
+  ctx.ellipse(
+    x,
+    y + 7,
+    29,
+    14,
+    0,
+    0,
+    Math.PI * 2
+  );
+
+  ctx.fillStyle = "rgba(0,0,0,0.65)";
+  ctx.shadowColor = "#000000";
+  ctx.shadowBlur = 12;
+  ctx.fill();
+
+  ctx.shadowBlur = 0;
+
+  // Anneau métallique extérieur
+  const metal = ctx.createLinearGradient(
+    x - 28,
+    y - 28,
+    x + 28,
+    y + 28
+  );
+
+  metal.addColorStop(0, "#ffffff");
+  metal.addColorStop(0.25, "#687487");
+  metal.addColorStop(0.55, "#111827");
+  metal.addColorStop(0.8, "#a9b4c7");
+  metal.addColorStop(1, "#ffffff");
+
+  ctx.fillStyle = metal;
+
+  ctx.beginPath();
+  ctx.arc(x, y, 28, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Anneau noir intérieur
+  ctx.fillStyle = "#05070e";
+
+  ctx.beginPath();
+  ctx.arc(x, y, 24, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Surface bombée colorée
+  const button = ctx.createRadialGradient(
+    x - 8,
+    y - 9,
+    2,
+    x,
+    y,
+    25
+  );
+
+  button.addColorStop(0, "#ffffff");
+  button.addColorStop(0.2, color);
+  button.addColorStop(0.65, color);
+  button.addColorStop(1, "#071019");
+
+  ctx.fillStyle = button;
+
+  ctx.shadowColor = color;
+  ctx.shadowBlur = active ? 30 : 10;
+
+  ctx.beginPath();
+  ctx.arc(x, y, 21, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.shadowBlur = 0;
+
+  // Reflet supérieur
+  ctx.beginPath();
+
+  ctx.ellipse(
+    x - 5,
+    y - 10,
+    11,
+    5,
+    -0.25,
+    0,
+    Math.PI * 2
+  );
+
+  ctx.fillStyle = "rgba(255,255,255,0.55)";
+  ctx.fill();
+
+  // Lettre de la touche
+  ctx.font = "bold 19px Arial";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  ctx.fillStyle = "#071019";
+
+  ctx.fillText(
+    KEY_LABELS[lane],
+    x,
+    y + 2
+  );
+
+  // Effet lumineux quand on appuie
+  if (active) {
+
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 3;
+
     ctx.shadowColor = color;
-    ctx.shadowBlur = laneFlash[lane] > 0 ? 30 : 10;
-    ctx.globalAlpha = laneFlash[lane] > 0 ? 1 : 0.65;
+    ctx.shadowBlur = 25;
 
     ctx.beginPath();
-    ctx.arc(x, HIT_Y + 35, 24, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.arc(x, y, 30, 0, Math.PI * 2);
+    ctx.stroke();
 
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = "#061019";
-    ctx.font = "bold 20px Arial";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-
-    ctx.fillText(KEY_LABELS[lane], x, HIT_Y + 35);
-    ctx.restore();
   }
+
+  ctx.restore();
+}
 }
 
 function drawNotes() {
