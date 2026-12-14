@@ -8,13 +8,13 @@
 </head>
 <body>
 <main class="page">
-  <p class="tag">// ACCÈS AUTORISÉ</p>
-  <h1>Salut <em id="who">toi</em> 👋</h1>
-  <p class="lead">Choisis ta destination.</p>
+  <p class="tag" data-k="A">// ACCÈS AUTORISÉ</p>
+  <h1>Salut <em id="who">Gaël</em> <span class="k" data-k="W">👋</span></h1>
+  <p class="lead" id="lead">Choisis ta destination.</p>
 
   <a class="big-btn" href="game.html">
     <span class="ico">🎸</span>
-    <span><b>Le Jeu</b><small>Hero Game · débloque des skins</small></span>
+    <span><b>Le Jeu</b><small>Hero Game · 3 morceaux · débloque des skins</small></span>
   </a>
 
   <a class="big-btn xmas" href="noel.html">
@@ -27,10 +27,13 @@
     <span><b>Archive</b><small>Les anciens cadeaux et souvenirs</small></span>
   </a>
 
-  <p class="foot" id="foot"></p>
+  <p class="foot" id="foot" data-k="S"></p>
 </main>
 
+<div id="isisWalk" class="hidden"><span id="meow" class="hidden">Miaou 🐾</span><img id="isisImg" alt="" draggable="false"></div>
+
 <script src="config.js"></script>
+<script src="isis.js"></script>
 <script>
 (function(){
   var C = window.CONFIG || {};
@@ -48,6 +51,68 @@
   var d = new Date(C.noelUnlock || '2026-12-25T00:00:00') - Date.now();
   if (d <= 0) document.getElementById('noelHint').textContent = "C'est ouvert ! 🎁";
   else document.getElementById('noelHint').textContent = 'Ouverture dans ' + Math.ceil(d / 86400000) + ' jour(s)';
+
+  /* ================= SECRET : Isis ================= */
+  var KEY_I = 'heroGame:isis';
+  var SEQ = 'W,W,W,A,A,S';       // 👋 ×3, « ACCÈS AUTORISÉ » ×2, ligne des points ×1 (clics consécutifs)
+  var seq = [];
+  var walk = document.getElementById('isisWalk'), img = document.getElementById('isisImg'), meow = document.getElementById('meow');
+  var cat = { on: false, x: 12, dir: 1, pause: 1, t: 0, last: 0, u: {} };
+
+  // Pour tester : index.html?isis=1 (donne Isis) / index.html?isis=0 (la retire)
+  try {
+    if (/[?&]isis=1/.test(location.search)) localStorage.setItem(KEY_I, '1');
+    if (/[?&]isis=0/.test(location.search)) localStorage.removeItem(KEY_I);
+  } catch(e){}
+
+  function hasIsis(){ try { return JSON.parse(localStorage.getItem(KEY_I)) === 1; } catch(e){ return false; } }
+  function uri(p){ return 'data:image/svg+xml;utf8,' + encodeURIComponent(window.isisSVG(p)); }
+  function setImg(u){ if (img._u !== u) { img._u = u; img.src = u; } }
+
+  function startCat(){
+    if (cat.on || typeof window.isisSVG !== 'function') return;
+    cat.on = true;
+    cat.u = { sit: uri('sit'), r1: uri('run1'), r2: uri('run2') };
+    walk.classList.remove('hidden');
+    requestAnimationFrame(function step(ts){
+      var dt = Math.min(0.05, (ts - (cat.last || ts)) / 1000); cat.last = ts;
+      var max = Math.max(0, window.innerWidth - 68);
+      if (cat.pause > 0) {
+        cat.pause -= dt; setImg(cat.u.sit); img.style.transform = '';
+      } else {
+        cat.t += dt; cat.x += cat.dir * 48 * dt;
+        setImg(Math.floor(cat.t * 6) % 2 ? cat.u.r1 : cat.u.r2);
+        img.style.transform = cat.dir < 0 ? 'scaleX(-1)' : '';
+        if (cat.x >= max) { cat.x = max; cat.dir = -1; cat.pause = 2 + Math.random() * 3; }
+        else if (cat.x <= 0) { cat.x = 0; cat.dir = 1; cat.pause = 2 + Math.random() * 3; }
+        else if (Math.random() < 0.004) cat.pause = 1.5 + Math.random() * 3;
+      }
+      walk.style.transform = 'translateX(' + cat.x + 'px)';
+      requestAnimationFrame(step);
+    });
+  }
+
+  walk.addEventListener('click', function(){
+    cat.pause = 2.5; meow.classList.remove('hidden');
+    clearTimeout(meow._t); meow._t = setTimeout(function(){ meow.classList.add('hidden'); }, 1500);
+  });
+
+  document.addEventListener('click', function(e){
+    var el = e.target && e.target.closest ? e.target.closest('[data-k]') : null;
+    if (!el) { seq = []; return; }                       // tout autre clic casse la séquence
+    seq.push(el.getAttribute('data-k'));
+    if (seq.length > 6) seq.shift();
+    if (seq.join() === SEQ && !hasIsis()) {
+      seq = [];
+      try { localStorage.setItem(KEY_I, '1'); } catch(err){}
+      startCat();
+      var lead = document.getElementById('lead');
+      lead.textContent = '🐾 …quelqu’un vient d’arriver.';
+      setTimeout(function(){ lead.textContent = 'Choisis ta destination.'; }, 5000);
+    }
+  });
+
+  if (hasIsis()) startCat();
 })();
 </script>
 </body>
