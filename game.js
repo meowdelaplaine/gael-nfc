@@ -237,4 +237,105 @@ function pluck(freq, t, vol) {
   [-7, 7].forEach(det => {
     const o = ac.createOscillator();
     o.type = 'sawtooth'; o.frequency.value = freq; o.detune.value = det;
-    o.connect(f); o.start(t); o.
+    o.connect(f); o.start(t); o.stop(t + 0.55);
+  });
+  env(g, t, 0.005, 0.45, vol);
+  f.connect(g); g.connect(gtrBus);
+}
+function missSound() {
+  const t = ac.currentTime;
+  const n = noiseSrc(t, 0.15), f = ac.createBiquadFilter(), g = ac.createGain();
+  f.type = 'lowpass'; f.frequency.value = 350;
+  env(g, t, 0.003, 0.1, 0.25);
+  n.connect(f); f.connect(g); g.connect(master);
+}
+
+/* =========================================================
+   CHART DU MORCEAU (générée, toujours identique pour un morceau)
+   ========================================================= */
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function buildChart(st) {
+  const r = mulberry32(st.seed);
+  const out = [];
+  const pools = [
+    [[0, 2, 4, 6], [0, 2, 4, 6], [0, 2, 3, 4, 6]],
+    [[0, 2, 3, 4, 6], [0, 2, 4, 5, 6], [0, 2, 4, 6]],
+    [[0, 1, 2, 4, 5, 6], [0, 2, 3, 4, 6, 7], [0, 2, 4, 5, 6, 7]],
+    [[0, 1, 2, 3, 4, 5, 6], [0, 1, 2, 4, 5, 6], [0, 2, 3, 4, 6, 7]]
+  ];
+  let prev = 1;
+  const mk = (bar, s, lane) => ({ time: (bar * 8 + s) * STEP, lane, freq: st.chords[bar % 4][lane], hit: false, missed: false });
+  for (let bar = PLAY_FROM; bar < PLAY_TO; bar++) {
+    const base = bar < 10 ? 0 : bar < 18 ? 1 : bar < 26 ? 2 : 3;
+    const lvl = Math.min(3, base + st.shift);
+    const pool = pools[lvl];
+    const pat = pool[Math.floor(r() * pool.length)];
+    pat.forEach(s => {
+      let lane, guard = 0;
+      do { lane = Math.floor(r() * 4); guard++; } while (lane === prev && r() < 0.8 && guard < 10);
+      prev = lane;
+      out.push(mk(bar, s, lane));
+      if (s === 0 && ((lvl === 2 && bar % 2 === 0) || lvl === 3 || (st.heavy && lvl >= 2))) {
+        out.push(mk(bar, s, (lane + 1 + Math.floor(r() * 3)) % 4));
+      }
+    });
+  }
+  out.sort((a, b) => a.time - b.time || a.lane - b.lane);
+  return out;
+}
+function scheduleStep(i) {
+  const st = SONGS[songIdx].style;
+  const t = startTime + i * STEP;
+  const bar = Math.floor(i / 8), s = i % 8, ch = bar % 4;
+  if (st.kick[s] || (bar >= 18 && s === st.extraKick)) kick(t);
+  if (st.snare[s]) snare(t);
+  hat(t, s % 2 === 0 ? 0.14 : 0.08);
+  if (bar >= 1 && st.bass[s]) bass(st.roots[ch] * (st.bass[s] === 2 ? 2 : 1), t, STEP * 0.9);
+}
+
+/* =========================================================
+   ÉTAT DU JEU
+   ========================================================= */
+let state = 'menu';            // menu | playing | paused | result
+let notes = [], firstActive = 0;
+let startTime = 0, schedIdx = 0;
+let score = 0, combo = 0, maxCombo = 0, perfects = 0, goods = 0, misses = 0;
+let feedback = null, particles = [];
+let viewNow = 0;
+const laneFlash = [0, 0, 0, 0];
+const pressed = [0, 0, 0, 0];
+
+const songNow = () => (ac ? ac.currentTime - startTime : 0);
+const mult = () => Math.min(4, 1 + Math.floor(combo / 10));
+
+function startGame() {
+  stopAudio(); initAudio();
+  notes = buildChart(SONGS[songIdx].style); firstActive = 0;
+  score = combo = maxCombo = perfects = goods = misses = 0;
+  particles = []; feedback = null;
+  pressed.fill(0); laneFlash.fill(0);
+  startTime = ac.currentTime + 0.6; schedIdx = 0;
+  state = 'playing';
+  $('#pauseBtn').classList.remove('hidden');
+  showScreen(null);
+}
+function pauseGame() {
+  if (state !== 'playing') return;
+  state = 'paused';
+  if (ac) ac.suspend();
+  showScreen('pause');
+}
+function resumeGame() {
+  if (state !== 'paused') return;
+  if (ac) ac.resume();
+  state = 'playing';
+  showScreen(null);
+}
+function quitGame
