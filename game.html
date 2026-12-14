@@ -30,6 +30,13 @@
           <p class="small dim">Clavier : D F J K<br>Mobile : touche les 4 colonnes</p>
         </section>
 
+        <!-- CHOIX DU MORCEAU -->
+        <section class="screen hidden" id="screen-songs">
+          <h3>🎵 Choisis une musique</h3>
+          <div id="songList"></div>
+          <button type="button" class="btn" id="btnSongsBack">← Retour</button>
+        </section>
+
         <!-- SKINS -->
         <section class="screen hidden" id="screen-skins">
           <h3>🎨 Skins</h3>
@@ -47,6 +54,7 @@
 
         <!-- RÉSULTATS -->
         <section class="screen hidden" id="screen-result">
+          <p class="small dim" id="resSong"></p>
           <div id="resGrade">A</div>
           <div class="rows">
             <span>Score</span><span id="resScore">0</span>
@@ -55,8 +63,10 @@
             <span>Perfect / Good / Miss</span><span id="resDetail">0 / 0 / 0</span>
           </div>
           <div class="unlock hidden" id="resUnlock"></div>
+          <div class="unlock hidden" id="resSecret"></div>
           <p class="small" id="resNext"></p>
           <button type="button" class="btn primary" id="btnAgain">↻ Rejouer</button>
+          <button type="button" class="btn" id="btnSongs2">🎵 Changer de morceau</button>
           <button type="button" class="btn" id="btnSkins2">🎨 Skins</button>
           <button type="button" class="btn" id="btnMenu">Menu du jeu</button>
         </section>
@@ -66,6 +76,7 @@
 </div>
 
 <script src="config.js"></script>
+<script src="isis.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
