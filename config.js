@@ -3,7 +3,7 @@
    ===================================================== */
 window.CONFIG = {
   // Prénom / surnom de ton pote (affiché sur l'accueil)
-  friendName: "toi",
+  friendName: "Gaël",
 
   // Points cumulés nécessaires pour débloquer chaque skin (dans l'ordre des skins)
   // [Classique, Vert Néon, Shuriken, Dragon Blade, Légende Dorée]
