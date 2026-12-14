@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Hero Game</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="game-body">
+<div id="app">
+  <header class="topbar">
+    <a href="index.html">← Menu</a>
+    <span id="totalXp">⭐ 0 pts</span>
+    <button type="button" id="pauseBtn" class="hidden" aria-label="Pause">⏸ Pause</button>
+  </header>
+
+  <div id="wrap">
+    <div id="stage">
+      <canvas id="c"></canvas>
+
+      <div id="overlay">
+        <!-- MENU -->
+        <section class="screen" id="screen-menu">
+          <h2 class="title">HERO<br><span>GAME</span></h2>
+          <p class="sub">Suis le rythme, enchaîne les combos et débloque de nouveaux skins.</p>
+          <button type="button" class="btn primary" id="btnPlay">▶ Jouer</button>
+          <button type="button" class="btn" id="btnSkins">🎨 Skins</button>
+          <div class="progress"><div id="menuBar"></div></div>
+          <p class="small" id="menuNext"></p>
+          <p class="small dim">Clavier : D F J K<br>Mobile : touche les 4 colonnes</p>
+        </section>
+
+        <!-- SKINS -->
+        <section class="screen hidden" id="screen-skins">
+          <h3>🎨 Skins</h3>
+          <p class="small dim">Touche un skin débloqué pour l'équiper.</p>
+          <div id="skinGrid"></div>
+          <button type="button" class="btn" id="btnSkinsBack">← Retour</button>
+        </section>
+
+        <!-- PAUSE -->
+        <section class="screen hidden" id="screen-pause">
+          <h3>⏸ Pause</h3>
+          <button type="button" class="btn primary" id="btnResume">▶ Reprendre</button>
+          <button type="button" class="btn" id="btnQuit">Quitter la partie</button>
+        </section>
+
+        <!-- RÉSULTATS -->
+        <section class="screen hidden" id="screen-result">
+          <div id="resGrade">A</div>
+          <div class="rows">
+            <span>Score</span><span id="resScore">0</span>
+            <span>Précision</span><span id="resAcc">0%</span>
+            <span>Combo max</span><span id="resCombo">0</span>
+            <span>Perfect / Good / Miss</span><span id="resDetail">0 / 0 / 0</span>
+          </div>
+          <div class="unlock hidden" id="resUnlock"></div>
+          <p class="small" id="resNext"></p>
+          <button type="button" class="btn primary" id="btnAgain">↻ Rejouer</button>
+          <button type="button" class="btn" id="btnSkins2">🎨 Skins</button>
+          <button type="button" class="btn" id="btnMenu">Menu du jeu</button>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
