@@ -1,194 +1,189 @@
 (() => {
 "use strict";
 
-/* =====================================================
-   HERO GAME - PREMIUM ARCADE EDITION
-   ===================================================== */
+/* ==========================================
+   HERO GAME - CYBERSTAGE
+   VERSION COMPLETE
+   ========================================== */
 
 const CFG = window.CONFIG || {};
 const $ = s => document.querySelector(s);
 
 const W = 400;
 const H = 720;
-const TOP_Y = 105;
-const HIT_Y = 590;
-const BOTTOM_Y = 710;
+const TOP = 105;
+const HIT = 590;
+const BOTTOM = 710;
 
-const PERFECT_WINDOW = 0.07;
-const GOOD_WINDOW = 0.15;
+const GOOD = 0.15;
+const PERFECT = 0.07;
 
-const KEYS = {
-  d: 0,
-  f: 1,
-  j: 2,
-  k: 3
-};
+const KEYS = { d: 0, f: 1, j: 2, k: 3 };
+const LABELS = ["D", "F", "J", "K"];
 
-const KEY_LABELS = ["D", "F", "J", "K"];
+const clamp = (v, a, b) =>
+  Number.isFinite(Number(v))
+    ? Math.max(a, Math.min(b, Number(v)))
+    : a;
 
-const clamp = (value, min, max) => {
-  const n = Number(value);
-  return Number.isFinite(n)
-    ? Math.max(min, Math.min(max, n))
-    : min;
-};
+const fmt = n => Math.round(n).toLocaleString("fr-FR");
 
-const formatPoints = n =>
-  Math.round(n).toLocaleString("fr-FR");
+/* ==========================================
+   SAUVEGARDE
+   ========================================== */
 
-/* =====================================================
-   STORAGE
-   ===================================================== */
-
-const storage = {
-  get(key, fallback) {
+const store = {
+  get(k, d) {
     try {
-      const value = localStorage.getItem("heroGame:" + key);
-      return value === null ? fallback : JSON.parse(value);
+      const v = localStorage.getItem("heroGame:" + k);
+      return v === null ? d : JSON.parse(v);
     } catch {
-      return fallback;
+      return d;
     }
   },
 
-  set(key, value) {
+  set(k, v) {
     try {
       localStorage.setItem(
-        "heroGame:" + key,
-        JSON.stringify(value)
+        "heroGame:" + k,
+        JSON.stringify(v)
       );
     } catch {}
   },
 
-  remove(key) {
+  remove(k) {
     try {
-      localStorage.removeItem("heroGame:" + key);
+      localStorage.removeItem("heroGame:" + k);
     } catch {}
   }
 };
 
-/* =====================================================
+/* ==========================================
    SKINS
-   ===================================================== */
+   ========================================== */
 
 const SKINS = [
   {
     id: "classic",
     name: "Classique Rock",
-    shape: "pick",
-    bg1: "#190b30",
-    bg2: "#04040d",
+    bg: ["#190b30", "#04040d"],
     colors: ["#39e75f", "#ff4d6d", "#ffd447", "#3b91ff"],
     accent: "#b78cff"
   },
   {
     id: "neon",
     name: "Cyber Genji",
-    shape: "hex",
-    bg1: "#092e1b",
-    bg2: "#010b08",
+    bg: ["#092e1b", "#010b08"],
     colors: ["#b6ff00", "#00ffa3", "#00eaff", "#8aff45"],
     accent: "#9dff00"
   },
   {
     id: "shuriken",
     name: "Shuriken Master",
-    shape: "shuriken",
-    bg1: "#082b3d",
-    bg2: "#020711",
+    bg: ["#082b3d", "#020711"],
     colors: ["#00eaff", "#00ffc8", "#a5f7ff", "#65ff9c"],
     accent: "#00eaff"
   },
   {
     id: "dragon",
     name: "Dragon Blade",
-    shape: "blade",
-    bg1: "#053a2b",
-    bg2: "#010d0c",
+    bg: ["#053a2b", "#010d0c"],
     colors: ["#00ff99", "#37ff54", "#00eaff", "#c2ff00"],
     accent: "#00ffae"
   },
   {
     id: "gold",
     name: "Légende Dorée",
-    shape: "gold",
-    bg1: "#4b2d05",
-    bg2: "#110900",
+    bg: ["#4b2d05", "#110900"],
     colors: ["#ffd700", "#ffae00", "#fff0a3", "#ff7b00"],
     accent: "#ffd700"
   },
   {
     id: "christmas",
     name: "Christmas Hero",
-    shape: "snowflake",
-    bg1: "#123b4b",
-    bg2: "#061321",
+    bg: ["#123b4b", "#061321"],
     colors: ["#ff4242", "#ffffff", "#43e888", "#83ddff"],
     accent: "#ffffff"
   }
 ];
 
-const THRESHOLDS =
+const thresholds =
   CFG.skinThresholds || [0, 15000, 45000, 100000, 200000];
 
-SKINS.forEach((skin, i) => {
-  skin.threshold = i < 5
-    ? Number(THRESHOLDS[i] ?? i * 50000)
+SKINS.forEach((s, i) => {
+  s.threshold = i < 5
+    ? clamp(thresholds[i] ?? i * 50000, 0, 1e9)
     : null;
 });
 
-const CHRISTMAS = CFG.christmas || {
+/* ==========================================
+   NOEL
+   ========================================== */
+
+const XMAS = CFG.christmas || {
   enabled: true,
   requiredScore: 10000,
   deadline: "2026-12-31T23:59:59"
 };
 
-const christmasDeadline = new Date(
-  CHRISTMAS.deadline || "2026-12-31T23:59:59"
+const deadline = new Date(
+  XMAS.deadline || "2026-12-31T23:59:59"
 ).getTime();
 
-function christmasAvailable() {
-  return CHRISTMAS.enabled !== false &&
-    Number.isFinite(christmasDeadline) &&
-    Date.now() <= christmasDeadline;
-}
+const xmasOpen = () =>
+  XMAS.enabled !== false &&
+  Number.isFinite(deadline) &&
+  Date.now() <= deadline;
 
-function christmasUnlocked() {
-  return storage.get("christmasSkin", false) === true;
-}
+const xmasOwned = () =>
+  store.get("christmasSkin", false) === true;
 
-let totalPoints = Number(storage.get("total", 0)) || 0;
-let selectedSkin = storage.get("skin", "classic");
+let total = Number(store.get("total", 0)) || 0;
+let selectedSkin = store.get("skin", "classic");
 
-function skinUnlocked(skin) {
-  if (skin.id === "christmas") {
-    return christmasUnlocked();
-  }
-  return totalPoints >= skin.threshold;
-}
+const unlocked = s =>
+  s.id === "christmas"
+    ? xmasOwned()
+    : total >= s.threshold;
 
-function currentSkin() {
-  const skin = SKINS.find(s => s.id === selectedSkin);
-  return skin && skinUnlocked(skin) ? skin : SKINS[0];
-}
+const skinNow = () => {
+  const s = SKINS.find(k => k.id === selectedSkin);
+  return s && unlocked(s) ? s : SKINS[0];
+};
 
-/* =====================================================
+/* ==========================================
    MORCEAUX
-   ===================================================== */
+   ========================================== */
 
-const DEFAULT_SONGS = [
-  { name: "Morceau 1", bpm: 100, level: "Facile", approach: 1.7 },
-  { name: "Morceau 2", bpm: 120, level: "Normal", approach: 1.6 },
-  { name: "Morceau 3", bpm: 140, level: "Difficile", approach: 1.5 }
+const defaults = [
+  {
+    name: "Morceau 1",
+    bpm: 100,
+    level: "Facile",
+    approach: 1.7
+  },
+  {
+    name: "Morceau 2",
+    bpm: 120,
+    level: "Normal",
+    approach: 1.6
+  },
+  {
+    name: "Morceau 3",
+    bpm: 140,
+    level: "Difficile",
+    approach: 1.5
+  }
 ];
 
-const SONGS = DEFAULT_SONGS.map((song, i) => {
-  const custom = CFG.songs?.[i] || {};
+const SONGS = defaults.map((s, i) => {
+  const c = CFG.songs?.[i] || {};
 
   return {
-    ...song,
-    ...custom,
-    bpm: clamp(custom.bpm ?? song.bpm, 70, 180),
-    approach: clamp(custom.approach ?? song.approach, 1, 3)
+    ...s,
+    ...c,
+    bpm: clamp(c.bpm ?? s.bpm, 70, 180),
+    approach: clamp(c.approach ?? s.approach, 1, 3)
   };
 });
 
@@ -213,13 +208,13 @@ const CHORDS = [
   ]
 ];
 
-let selectedSong = Math.floor(
-  clamp(storage.get("song", 0), 0, SONGS.length - 1)
+let songIndex = Math.floor(
+  clamp(store.get("song", 0), 0, 2)
 );
 
-/* =====================================================
+/* ==========================================
    OPTIONS DE TEST
-   ===================================================== */
+   ========================================== */
 
 const params = new URLSearchParams(location.search);
 
@@ -227,33 +222,33 @@ if (params.get("reset") === "1") {
   [
     "total", "best", "skin", "song",
     "secret", "isis", "christmasSkin"
-  ].forEach(key => storage.remove(key));
+  ].forEach(k => store.remove(k));
 
-  totalPoints = 0;
+  total = 0;
   selectedSkin = "classic";
-  selectedSong = 0;
+  songIndex = 0;
 }
 
 if (params.get("unlock") === "all") {
-  totalPoints = Math.max(totalPoints, 200000);
-  storage.set("total", totalPoints);
+  total = Math.max(total, SKINS[4].threshold);
+  store.set("total", total);
 }
 
 if (params.get("unlock") === "christmas") {
-  storage.set("christmasSkin", true);
+  store.set("christmasSkin", true);
 }
 
 if (params.get("isis") === "1") {
-  storage.set("isis", 1);
+  store.set("isis", 1);
 }
 
 if (params.get("isis") === "0") {
-  storage.set("isis", 0);
+  store.set("isis", 0);
 }
 
-/* =====================================================
+/* ==========================================
    CANVAS
-   ===================================================== */
+   ========================================== */
 
 const canvas = $("#c");
 const ctx = canvas.getContext("2d");
@@ -262,13 +257,17 @@ const stage = $("#stage");
 canvas.width = W * 2;
 canvas.height = H * 2;
 ctx.scale(2, 2);
+canvas.style.touchAction = "none";
 
 function fit() {
   const wrap = $("#wrap");
 
-  const scale = Math.min(
-    wrap.clientWidth / W,
-    wrap.clientHeight / H
+  const scale = Math.max(
+    0.01,
+    Math.min(
+      wrap.clientWidth / W,
+      wrap.clientHeight / H
+    )
   );
 
   stage.style.width = Math.floor(W * scale) + "px";
@@ -279,90 +278,102 @@ function fit() {
 window.addEventListener("resize", fit);
 fit();
 
-/* =====================================================
+/* ==========================================
    AUDIO
-   ===================================================== */
+   ========================================== */
 
 let audio = null;
 let startTime = 0;
 
 function stopAudio() {
   if (audio) {
-    const old = audio;
+    const a = audio;
     audio = null;
-    old.close().catch(() => {});
+    a.close().catch(() => {});
   }
 }
 
 function initAudio() {
-  const AudioClass =
-    window.AudioContext || window.webkitAudioContext;
+  const A =
+    window.AudioContext ||
+    window.webkitAudioContext;
 
-  if (!AudioClass) return false;
+  if (!A) return false;
 
   stopAudio();
-  audio = new AudioClass();
+
+  audio = new A();
   audio.resume().catch(() => {});
+
   return true;
 }
 
-function playTone(frequency, duration = 0.2, volume = 0.12) {
+function tone(freq, dur = 0.2, vol = 0.12) {
   if (!audio || audio.state !== "running") return;
 
-  const now = audio.currentTime;
-  const osc = audio.createOscillator();
-  const gain = audio.createGain();
+  const t = audio.currentTime;
+  const o = audio.createOscillator();
+  const g = audio.createGain();
 
-  osc.type = "sawtooth";
-  osc.frequency.value = frequency;
+  o.type = "sawtooth";
+  o.frequency.value = freq;
 
-  gain.gain.setValueAtTime(Math.max(0.001, volume), now);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+  g.gain.setValueAtTime(Math.max(0.001, vol), t);
+  g.gain.exponentialRampToValueAtTime(
+    0.001,
+    t + dur
+  );
 
-  osc.connect(gain);
-  gain.connect(audio.destination);
+  o.connect(g);
+  g.connect(audio.destination);
 
-  osc.start(now);
-  osc.stop(now + duration);
+  o.start(t);
+  o.stop(t + dur);
 }
 
-function playKick() {
+function kick() {
   if (!audio || audio.state !== "running") return;
 
-  const now = audio.currentTime;
-  const osc = audio.createOscillator();
-  const gain = audio.createGain();
+  const t = audio.currentTime;
+  const o = audio.createOscillator();
+  const g = audio.createGain();
 
-  osc.frequency.setValueAtTime(150, now);
-  osc.frequency.exponentialRampToValueAtTime(45, now + 0.12);
+  o.frequency.setValueAtTime(150, t);
+  o.frequency.exponentialRampToValueAtTime(
+    45,
+    t + 0.12
+  );
 
-  gain.gain.setValueAtTime(0.35, now);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+  g.gain.setValueAtTime(0.35, t);
+  g.gain.exponentialRampToValueAtTime(
+    0.001,
+    t + 0.2
+  );
 
-  osc.connect(gain);
-  gain.connect(audio.destination);
+  o.connect(g);
+  g.connect(audio.destination);
 
-  osc.start(now);
-  osc.stop(now + 0.2);
+  o.start(t);
+  o.stop(t + 0.2);
 }
 
-function playBeat(beat) {
-  if (beat % 2 === 0) {
-    playKick();
+function beatSound(i) {
+  if (i % 2 === 0) {
+    kick();
   } else {
-    playTone(180, 0.07, 0.07);
+    tone(180, 0.07, 0.07);
   }
 
-  const chord = CHORDS[selectedSong][
-    Math.floor(beat / 4) % 4
-  ];
-
-  playTone(chord[0] / 2, 0.15, 0.035);
+  tone(
+    CHORDS[songIndex][Math.floor(i / 4) % 4][0] / 2,
+    0.15,
+    0.035
+  );
 }
 
-/* =====================================================
-   ÉTAT DU JEU
-   ===================================================== */
+/* ==========================================
+   ETAT DU JEU
+   ========================================== */
 
 let state = "menu";
 let notes = [];
@@ -376,66 +387,66 @@ let goods = 0;
 let misses = 0;
 
 let songTime = 0;
-let songDuration = 0;
-let beatDuration = 0.5;
+let duration = 0;
+let beatLength = 0.5;
 let nextBeat = 0;
-
 let lastFrame = 0;
+
 let feedback = "";
-let feedbackTimer = 0;
+let feedbackTime = 0;
 let particles = [];
 
-const laneFlash = [0, 0, 0, 0];
+const flashes = [0, 0, 0, 0];
+let christmasNew = false;
 
-/* =====================================================
-   GÉNÉRATION DES NOTES
-   ===================================================== */
+/* ==========================================
+   GENERATION DES NOTES
+   ========================================== */
 
-function randomGenerator(seed) {
-  return function() {
+function rng(seed) {
+  return () => {
     seed |= 0;
     seed = seed + 0x6D2B79F5 | 0;
 
-    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
-    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    let t = Math.imul(
+      seed ^ seed >>> 15,
+      1 | seed
+    );
+
+    t = t + Math.imul(
+      t ^ t >>> 7,
+      61 | t
+    ) ^ t;
 
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
 }
 
-function generateNotes() {
-  const song = SONGS[selectedSong];
-  beatDuration = 60 / song.bpm;
+function chart() {
+  beatLength = 60 / SONGS[songIndex].bpm;
 
-  const random = randomGenerator(2026 + selectedSong * 137);
-  const generated = [];
-  const difficulty = selectedSong + 1;
+  const random = rng(2026 + songIndex * 137);
+  const out = [];
 
-  const totalBars = 30;
-  const introBars = 2;
+  const patterns = [
+    [0, 1, 2, 3],
+    [0, 0.5, 1, 2, 2.5, 3],
+    [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5]
+  ];
 
-  for (let bar = 0; bar < totalBars; bar++) {
-    let beats;
-
-    if (difficulty === 1) {
-      beats = [0, 1, 2, 3];
-    } else if (difficulty === 2) {
-      beats = [0, 0.5, 1, 2, 2.5, 3];
-    } else {
-      beats = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5];
-    }
-
-    for (const beat of beats) {
+  for (let bar = 0; bar < 30; bar++) {
+    for (const b of patterns[songIndex]) {
       if (random() < 0.12) continue;
 
       const lane = Math.floor(random() * 4);
+
       const time =
-        (introBars + bar) * 4 * beatDuration +
-        beat * beatDuration;
+        (2 + bar) * 4 * beatLength +
+        b * beatLength;
 
-      const chord = CHORDS[selectedSong][bar % 4];
+      const chord = CHORDS[songIndex][bar % 4];
 
-      generated.push({
+      out.push({
         time,
         lane,
         freq: chord[lane],
@@ -444,16 +455,16 @@ function generateNotes() {
       });
 
       if (
-        difficulty === 3 &&
-        beat === 0 &&
+        songIndex === 2 &&
+        b === 0 &&
         random() > 0.5
       ) {
-        const secondLane = (lane + 2) % 4;
+        const l = (lane + 2) % 4;
 
-        generated.push({
+        out.push({
           time,
-          lane: secondLane,
-          freq: chord[secondLane],
+          lane: l,
+          freq: chord[l],
           hit: false,
           missed: false
         });
@@ -461,62 +472,42 @@ function generateNotes() {
     }
   }
 
-  generated.sort((a, b) => a.time - b.time);
+  out.sort((a, b) => a.time - b.time);
 
-  songDuration =
-    (totalBars + introBars + 2) * 4 * beatDuration;
+  duration = 34 * 4 * beatLength;
 
-  return generated;
+  return out;
 }
 
-/* =====================================================
-   GÉOMÉTRIE DE LA PISTE
-   ===================================================== */
+/* ==========================================
+   GEOMETRIE
+   ========================================== */
 
-function trackWidth(y) {
-  const progress = clamp(
-    (y - TOP_Y) / (BOTTOM_Y - TOP_Y),
-    0,
-    1
-  );
+const widthAt = y =>
+  140 + clamp((y - TOP) / (BOTTOM - TOP), 0, 1) * 250;
 
-  return 140 + progress * 250;
-}
+const edge = (i, y) =>
+  W / 2 - widthAt(y) / 2 + widthAt(y) * i / 4;
 
-function laneX(lane, y) {
-  const width = trackWidth(y);
-  const left = W / 2 - width / 2;
+const laneX = (i, y) => edge(i + 0.5, y);
 
-  return left + width * (lane + 0.5) / 4;
-}
-
-function boundaryX(boundary, y) {
-  const width = trackWidth(y);
-  const left = W / 2 - width / 2;
-
-  return left + width * boundary / 4;
-}
-
-/* =====================================================
+/* ==========================================
    PARTICULES
-   ===================================================== */
+   ========================================== */
 
-function createParticles(lane, color) {
-  const x = laneX(lane, HIT_Y);
-
+function burst(lane, color) {
   for (let i = 0; i < 16; i++) {
-    const angle = Math.random() * Math.PI * 2;
-    const speed = 70 + Math.random() * 180;
+    const a = Math.random() * Math.PI * 2;
+    const v = 70 + Math.random() * 180;
 
     particles.push({
-      x,
-      y: HIT_Y,
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed,
+      x: laneX(lane, HIT),
+      y: HIT,
+      vx: Math.cos(a) * v,
+      vy: Math.sin(a) * v,
       life: 0.45,
-      maxLife: 0.45,
-      size: 2 + Math.random() * 5,
-      color
+      color,
+      size: 2 + Math.random() * 4
     });
   }
 }
@@ -536,7 +527,7 @@ function drawParticles() {
   ctx.save();
 
   for (const p of particles) {
-    ctx.globalAlpha = p.life / p.maxLife;
+    ctx.globalAlpha = Math.max(0, p.life / 0.45);
     ctx.fillStyle = p.color;
     ctx.shadowColor = p.color;
     ctx.shadowBlur = 12;
@@ -549,482 +540,320 @@ function drawParticles() {
   ctx.restore();
 }
 
-/* =====================================================
-   FORMES DES NOTES
-   ===================================================== */
+/* ==========================================
+   OUTILS DE DESSIN
+   ========================================== */
 
-function polygon(x, y, radius, sides, rotation = 0) {
+function poly(points, s) {
   ctx.beginPath();
 
-  for (let i = 0; i < sides; i++) {
-    const angle = rotation + i * Math.PI * 2 / sides;
-    const px = x + Math.cos(angle) * radius;
-    const py = y + Math.sin(angle) * radius;
+  points.forEach(([x, y], i) => {
+    if (i) {
+      ctx.lineTo(x * s, y * s);
+    } else {
+      ctx.moveTo(x * s, y * s);
+    }
+  });
 
-    if (i === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
+  ctx.closePath();
+}
+
+function regular(n, r, rotation = 0) {
+  ctx.beginPath();
+
+  for (let i = 0; i < n; i++) {
+    const a = rotation + i * 2 * Math.PI / n;
+
+    if (i) {
+      ctx.lineTo(
+        Math.cos(a) * r,
+        Math.sin(a) * r
+      );
+    } else {
+      ctx.moveTo(
+        Math.cos(a) * r,
+        Math.sin(a) * r
+      );
+    }
   }
 
   ctx.closePath();
 }
 
-function starPath(x, y, outer, inner, points = 5) {
-  ctx.beginPath();
+function neonFill(color, fill = "#08131e", glow = 16) {
+  ctx.fillStyle = fill;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = glow;
+  ctx.fill();
 
-  for (let i = 0; i < points * 2; i++) {
-    const radius = i % 2 === 0 ? outer : inner;
-    const angle = -Math.PI / 2 + i * Math.PI / points;
-
-    const px = x + Math.cos(angle) * radius;
-    const py = y + Math.sin(angle) * radius;
-
-    if (i === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
-  }
-
-  ctx.closePath();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.stroke();
 }
 
-function pickPath(s) {
-  ctx.beginPath();
-
-  ctx.moveTo(0, s * 1.15);
-
-  ctx.bezierCurveTo(
-    -s * 0.35, s * 1.02,
-    -s * 1.08, -s * 0.18,
-    -s * 0.88, -s * 0.68
-  );
-
-  ctx.bezierCurveTo(
-    -s * 0.65, -s * 1.23,
-    s * 0.65, -s * 1.23,
-    s * 0.88, -s * 0.68
-  );
-
-  ctx.bezierCurveTo(
-    s * 1.08, -s * 0.18,
-    s * 0.35, s * 1.02,
-    0, s * 1.15
-  );
-
-  ctx.closePath();
-}
-
-/* =====================================================
-   DESSIN DES NOTES PREMIUM
-   ===================================================== */
+/* ==========================================
+   NOTES PREMIUM - 6 SKINS
+   ========================================== */
 
 function drawNoteShape(x, y, size, color, skin) {
+  const t = performance.now() / 1000;
+  const s = size * 0.95;
 
   ctx.save();
   ctx.translate(x, y);
+  ctx.lineJoin = "round";
 
-  const t = performance.now() / 1000;
-  const s = size * 1.05;
+  /* CLASSIQUE ROCK : MEDIATOR NEON */
 
-  /* CLASSIQUE : MÉDIATOR 3D */
-
-  if (skin.shape === "pick") {
-
-    function pathPick() {
-      ctx.beginPath();
-
-      ctx.moveTo(0, s * 1.08);
-
-      ctx.bezierCurveTo(
-        -s * 0.42, s * 0.9,
-        -s * 1.12, -s * 0.35,
-        -s * 0.78, -s * 0.78
-      );
-
-      ctx.bezierCurveTo(
-        -s * 0.42, -s * 1.12,
-        s * 0.42, -s * 1.12,
-        s * 0.78, -s * 0.78
-      );
-
-      ctx.bezierCurveTo(
-        s * 1.12, -s * 0.35,
-        s * 0.42, s * 0.9,
-        0, s * 1.08
-      );
-
-      ctx.closePath();
-    }
-
-    // Ombre portée
-    ctx.save();
-    ctx.translate(0, 5);
-
-    pathPick();
-
-    ctx.fillStyle = "#000000";
-    ctx.globalAlpha = 0.7;
-    ctx.shadowColor = "#000000";
-    ctx.shadowBlur = 14;
-    ctx.fill();
-
-    ctx.restore();
-
-    // Épaisseur du médiator
-    ctx.save();
-    ctx.translate(0, 3);
-
-    pathPick();
-
-    ctx.fillStyle = "#111827";
-    ctx.fill();
-
-    ctx.restore();
-
-    // Halo coloré
-    ctx.shadowColor = color;
-    ctx.shadowBlur = 22;
-
-    pathPick();
-
-    const gradient = ctx.createLinearGradient(
-      -s, -s, s, s
-    );
-
-    gradient.addColorStop(0, "#ffffff");
-    gradient.addColorStop(0.15, color);
-    gradient.addColorStop(0.55, color);
-    gradient.addColorStop(1, "#172033");
-
-    ctx.fillStyle = gradient;
-    ctx.fill();
-
-    // Bord chromé
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-
-    // Reflet brillant
+  if (skin.id === "classic") {
     ctx.beginPath();
 
-    ctx.ellipse(
-      -s * 0.25,
-      -s * 0.52,
-      s * 0.4,
-      s * 0.15,
-      -0.3,
-      0,
-      Math.PI * 2
+    ctx.moveTo(0, s * 1.15);
+
+    ctx.bezierCurveTo(
+      -s * 0.42, s * 0.88,
+      -s * 1.1, -s * 0.45,
+      -s * 0.8, -s * 0.8
     );
 
-    ctx.fillStyle = "rgba(255,255,255,0.85)";
-    ctx.fill();
+    ctx.bezierCurveTo(
+      -s * 0.4, -s * 1.15,
+      s * 0.4, -s * 1.15,
+      s * 0.8, -s * 0.8
+    );
 
-    // Petit cercle central
-    ctx.beginPath();
-    ctx.arc(0, -s * 0.05, s * 0.25, 0, Math.PI * 2);
+    ctx.bezierCurveTo(
+      s * 1.1, -s * 0.45,
+      s * 0.42, s * 0.88,
+      0, s * 1.15
+    );
 
-    ctx.fillStyle = "rgba(0,0,0,0.28)";
+    ctx.closePath();
+
+    ctx.save();
+    ctx.translate(0, 4);
+    ctx.fillStyle = "#02050b";
+    ctx.shadowColor = "#000";
+    ctx.shadowBlur = 12;
     ctx.fill();
+    ctx.restore();
+
+    neonFill(color, "#101b2c", 20);
 
     ctx.strokeStyle = "rgba(255,255,255,0.7)";
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-  }
+    ctx.lineWidth = 1.2;
 
-  /* CYBER GENJI : HEXAGONE FUTURISTE */
-
-  else if (skin.shape === "hex") {
-    ctx.rotate(t * 0.45);
-
-    polygon(0, 0, s * 1.15, 6, Math.PI / 6);
-
-    const gradient = ctx.createRadialGradient(
-      -s * 0.3, -s * 0.3, 1,
-      0, 0, s * 1.4
-    );
-
-    gradient.addColorStop(0, "#ffffff");
-    gradient.addColorStop(0.3, color);
-    gradient.addColorStop(1, "#06351d");
-
-    ctx.fillStyle = gradient;
-    ctx.fill();
-
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = "#d7ffae";
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-
-    polygon(0, 0, s * 0.65, 6, Math.PI / 6);
-    ctx.strokeStyle = "rgba(255,255,255,0.65)";
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    ctx.fillStyle = "#ffffff";
     ctx.beginPath();
-    ctx.arc(0, 0, s * 0.17, 0, Math.PI * 2);
+    ctx.moveTo(-s * 0.42, -s * 0.64);
+    ctx.quadraticCurveTo(
+      0, -s * 0.95,
+      s * 0.42, -s * 0.64
+    );
+    ctx.stroke();
+
+    ctx.fillStyle = color;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 9;
+
+    ctx.beginPath();
+    ctx.arc(0, -s * 0.08, s * 0.16, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  /* SHURIKEN : 4 LAMES MÉTALLIQUES */
+  /* CYBER GENJI : HEXAGONE HOLOGRAPHIQUE */
 
-  else if (skin.shape === "shuriken") {
-    ctx.rotate(t * 3.5);
+  else if (skin.id === "neon") {
+    ctx.rotate(Math.sin(t * 2) * 0.07);
+
+    regular(6, s * 1.15, Math.PI / 6);
+    neonFill(color, "#071e18", 18);
+
+    regular(6, s * 0.68, Math.PI / 6);
+    ctx.strokeStyle = "#c8ffe4";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = color;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 14;
+
+    ctx.beginPath();
+    ctx.arc(0, 0, s * 0.22, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  /* SHURIKEN MASTER : LAMES ROTATIVES */
+
+  else if (skin.id === "shuriken") {
+    ctx.rotate(t * 3);
 
     for (let i = 0; i < 4; i++) {
       ctx.save();
       ctx.rotate(i * Math.PI / 2);
 
-      ctx.beginPath();
-      ctx.moveTo(-s * 0.35, -s * 0.25);
-      ctx.lineTo(0, -s * 1.35);
-      ctx.lineTo(s * 0.4, -s * 0.35);
-      ctx.lineTo(s * 0.15, 0);
-      ctx.closePath();
+      poly([
+        [-0.18, -0.05],
+        [-0.34, -0.75],
+        [0, -1.35],
+        [0.43, -0.32],
+        [0.13, 0.12]
+      ], s);
 
-      const gradient = ctx.createLinearGradient(
-        -s, -s, s, s
-      );
+      neonFill(color, "#102936", 13);
+      ctx.restore();
+    }
 
-      gradient.addColorStop(0, "#ffffff");
-      gradient.addColorStop(0.4, color);
-      gradient.addColorStop(1, "#183747");
+    ctx.fillStyle = "#07131c";
 
-      ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.arc(0, 0, s * 0.24, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#e2fbff";
+    ctx.stroke();
+  }
+
+  /* DRAGON BLADE : CRISTAL DE JADE */
+
+  else if (skin.id === "dragon") {
+    poly([
+      [-0.42, -1.85],
+      [0.32, -1.6],
+      [0.4, 0.5],
+      [-0.4, 0.5]
+    ], s);
+
+    ctx.globalAlpha = 0.2;
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    poly([
+      [0, -1.35],
+      [0.65, -0.25],
+      [0.4, 0.95],
+      [0, 1.2],
+      [-0.4, 0.95],
+      [-0.65, -0.25]
+    ], s);
+
+    neonFill(color, "#073b30", 18);
+
+    ctx.beginPath();
+    ctx.moveTo(0, -s * 1.12);
+    ctx.lineTo(0, s * 0.9);
+
+    ctx.strokeStyle = "#d0fff0";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
+  /* LEGENDE DOREE : SOLAR CORE */
+
+  else if (skin.id === "gold") {
+    const spin = t * 0.85;
+    const pulse = 1 + Math.sin(t * 4) * 0.04;
+
+    ctx.scale(pulse, pulse);
+
+    const halo = ctx.createRadialGradient(
+      0, 0, s * 0.2,
+      0, 0, s * 1.65
+    );
+
+    halo.addColorStop(0, "rgba(255,220,80,0.35)");
+    halo.addColorStop(1, "rgba(255,170,0,0)");
+
+    ctx.fillStyle = halo;
+
+    ctx.beginPath();
+    ctx.arc(0, 0, s * 1.65, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Six fragments en orbite
+    for (let i = 0; i < 6; i++) {
+      ctx.save();
+
+      ctx.rotate(spin + i * Math.PI / 3);
+      ctx.translate(0, -s * 1.08);
+
+      poly([
+        [0, -0.33],
+        [0.22, 0],
+        [0, 0.33],
+        [-0.22, 0]
+      ], s);
+
+      ctx.fillStyle =
+        i % 2 ? "#ffb900" : "#fff0a0";
+
+      ctx.shadowColor = "#ffcf36";
+      ctx.shadowBlur = 10;
       ctx.fill();
-
-      ctx.shadowBlur = 0;
-      ctx.strokeStyle = "#d8faff";
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
 
       ctx.restore();
     }
 
-    ctx.fillStyle = "#09212e";
-    ctx.beginPath();
-    ctx.arc(0, 0, s * 0.25, 0, Math.PI * 2);
-    ctx.fill();
+    // Réacteur hexagonal
+    ctx.save();
+    ctx.rotate(-spin * 0.5);
 
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  }
+    regular(6, s * 0.87, Math.PI / 6);
+    neonFill("#ffda4b", "#211603", 18);
 
-  /* DRAGON BLADE : LAME DE JADE */
+    ctx.restore();
 
-  else if (skin.shape === "blade") {
-    ctx.rotate(Math.sin(t * 2) * 0.08);
-
-    // Traînée d'énergie
-    const trail = ctx.createLinearGradient(
-      0, -s * 2.5, 0, s
+    // Noyau énergétique
+    const core = ctx.createRadialGradient(
+      -s * 0.15, -s * 0.2, 1,
+      0, 0, s * 0.62
     );
 
-    trail.addColorStop(0, "rgba(0,255,170,0)");
-    trail.addColorStop(1, color);
+    core.addColorStop(0, "#ffffff");
+    core.addColorStop(0.25, "#fff1a0");
+    core.addColorStop(0.7, "#ffce25");
+    core.addColorStop(1, "#a96b00");
+
+    ctx.fillStyle = core;
+    ctx.shadowColor = "#ffd700";
+    ctx.shadowBlur = 19;
 
     ctx.beginPath();
-    ctx.moveTo(-s * 0.5, -s * 2);
-    ctx.lineTo(s * 0.5, -s * 2);
-    ctx.lineTo(s * 0.4, s * 0.6);
-    ctx.lineTo(-s * 0.4, s * 0.6);
-    ctx.closePath();
-
-    ctx.globalAlpha = 0.35;
-    ctx.fillStyle = trail;
-    ctx.fill();
-    ctx.globalAlpha = 1;
-
-    // Lame
-    ctx.beginPath();
-    ctx.moveTo(0, -s * 1.35);
-    ctx.lineTo(s * 0.65, -s * 0.2);
-    ctx.lineTo(s * 0.35, s * 0.95);
-    ctx.lineTo(0, s * 1.2);
-    ctx.lineTo(-s * 0.35, s * 0.95);
-    ctx.lineTo(-s * 0.65, -s * 0.2);
-    ctx.closePath();
-
-    const gradient = ctx.createLinearGradient(
-      -s, 0, s, 0
-    );
-
-    gradient.addColorStop(0, "#075b45");
-    gradient.addColorStop(0.45, color);
-    gradient.addColorStop(0.65, "#ffffff");
-    gradient.addColorStop(1, "#08705d");
-
-    ctx.fillStyle = gradient;
+    ctx.arc(0, 0, s * 0.55, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = "#baffeb";
-    ctx.lineWidth = 2;
-    ctx.stroke();
 
-    ctx.beginPath();
-    ctx.moveTo(0, -s * 1.1);
-    ctx.lineTo(0, s * 0.85);
-    ctx.strokeStyle = "rgba(255,255,255,0.75)";
+    poly([
+      [0, -0.32],
+      [0.26, 0],
+      [0, 0.32],
+      [-0.26, 0]
+    ], s);
+
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.4;
     ctx.stroke();
   }
 
-/* =====================================
-   GOLD - SOLAR CORE
-   ===================================== */
+  /* CHRISTMAS HERO : FLOCONS */
 
-else if (skin.shape === "gold") {
-
-  const spin = t * 0.8;
-  const pulse = 1 + Math.sin(t * 4) * 0.05;
-
-  ctx.scale(pulse, pulse);
-
-  /* HALO EXTERNE */
-
-  const halo = ctx.createRadialGradient(
-    0, 0, s * 0.2,
-    0, 0, s * 1.7
-  );
-
-  halo.addColorStop(0, "rgba(255,220,80,0.45)");
-  halo.addColorStop(0.5, "rgba(255,170,0,0.18)");
-  halo.addColorStop(1, "rgba(255,170,0,0)");
-
-  ctx.fillStyle = halo;
-
-  ctx.beginPath();
-  ctx.arc(0, 0, s * 1.7, 0, Math.PI * 2);
-  ctx.fill();
-
-  /* FRAGMENTS ORBITAUX */
-
-  for (let i = 0; i < 6; i++) {
-
-    const angle =
-      spin + i * Math.PI / 3;
-
-    ctx.save();
-    ctx.rotate(angle);
-
-    ctx.translate(0, -s * 1.08);
-
-    ctx.beginPath();
-
-    ctx.moveTo(0, -s * 0.32);
-    ctx.lineTo(s * 0.2, 0);
-    ctx.lineTo(0, s * 0.32);
-    ctx.lineTo(-s * 0.2, 0);
-
-    ctx.closePath();
-
-    ctx.fillStyle = i % 2 === 0
-      ? "#ffe98a"
-      : "#ffb900";
-
-    ctx.shadowColor = "#ffd700";
-    ctx.shadowBlur = 12;
-
-    ctx.fill();
-
-    ctx.restore();
-  }
-
-  /* ANNEAU CENTRAL */
-
-  ctx.save();
-  ctx.rotate(-spin * 0.5);
-
-  polygon(
-    0,
-    0,
-    s * 0.9,
-    6,
-    Math.PI / 6
-  );
-
-  ctx.fillStyle = "#1b1405";
-  ctx.shadowColor = "#ffd700";
-  ctx.shadowBlur = 20;
-
-  ctx.fill();
-
-  ctx.shadowBlur = 0;
-  ctx.strokeStyle = "#ffdc55";
-  ctx.lineWidth = 2.5;
-  ctx.stroke();
-
-  ctx.restore();
-
-  /* NOYAU ÉNERGÉTIQUE */
-
-  const core = ctx.createRadialGradient(
-    -s * 0.15,
-    -s * 0.2,
-    1,
-    0,
-    0,
-    s * 0.65
-  );
-
-  core.addColorStop(0, "#ffffff");
-  core.addColorStop(0.2, "#fff4ad");
-  core.addColorStop(0.55, "#ffd700");
-  core.addColorStop(1, "#b36b00");
-
-  ctx.fillStyle = core;
-
-  ctx.shadowColor = "#ffd700";
-  ctx.shadowBlur = 25;
-
-  ctx.beginPath();
-  ctx.arc(
-    0,
-    0,
-    s * 0.55,
-    0,
-    Math.PI * 2
-  );
-
-  ctx.fill();
-
-  /* SYMBOLE CENTRAL */
-
-  ctx.shadowBlur = 0;
-
-  ctx.strokeStyle = "#ffffff";
-  ctx.lineWidth = 1.5;
-
-  ctx.beginPath();
-
-  ctx.moveTo(0, -s * 0.3);
-  ctx.lineTo(s * 0.25, 0);
-  ctx.lineTo(0, s * 0.3);
-  ctx.lineTo(-s * 0.25, 0);
-
-  ctx.closePath();
-  ctx.stroke();
-}
-
-
-  /* NOËL : FLOCON CRISTALLIN */
-
-  else if (skin.shape === "snowflake") {
-    ctx.rotate(t * 0.35);
+  else if (skin.id === "christmas") {
+    ctx.rotate(t * 0.3);
 
     ctx.strokeStyle = color;
-    ctx.lineWidth = 3;
-    ctx.shadowBlur = 22;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 17;
+    ctx.lineWidth = 2.5;
 
     for (let i = 0; i < 6; i++) {
-      const a = i * Math.PI / 3;
-
       ctx.save();
-      ctx.rotate(a);
+      ctx.rotate(i * Math.PI / 3);
 
       ctx.beginPath();
       ctx.moveTo(0, 0);
-      ctx.lineTo(0, -s * 1.25);
+      ctx.lineTo(0, -s * 1.2);
 
       ctx.moveTo(0, -s * 0.7);
       ctx.lineTo(-s * 0.3, -s * 0.95);
@@ -1037,394 +866,267 @@ else if (skin.shape === "gold") {
     }
 
     ctx.fillStyle = "#ffffff";
+
     ctx.beginPath();
-    ctx.arc(0, 0, s * 0.2, 0, Math.PI * 2);
+    ctx.arc(0, 0, s * 0.18, 0, Math.PI * 2);
     ctx.fill();
   }
 
   ctx.restore();
 }
 
-/* =====================================================
-   FOND ET DÉCOR
-   ===================================================== */
+/* ==========================================
+   DECOR
+   ========================================== */
 
 function drawBackground() {
-  const skin = currentSkin();
+  const skin = skinNow();
 
-  const gradient = ctx.createLinearGradient(0, 0, 0, H);
-  gradient.addColorStop(0, skin.bg1);
-  gradient.addColorStop(1, skin.bg2);
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, skin.bg[0]);
+  g.addColorStop(1, skin.bg[1]);
 
-  ctx.fillStyle = gradient;
+  ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
 
   ctx.save();
 
   for (let i = 0; i < 35; i++) {
-    const x = (i * 137.7) % W;
-    const y = (i * 79.3) % H;
-
-    ctx.globalAlpha = 0.12;
+    ctx.globalAlpha = 0.13;
     ctx.fillStyle = skin.accent;
 
     ctx.beginPath();
-    ctx.arc(x, y, 1.5, 0, Math.PI * 2);
+    ctx.arc(
+      (i * 137.7) % W,
+      (i * 79.3) % H,
+      1.4,
+      0,
+      Math.PI * 2
+    );
     ctx.fill();
   }
-
-  ctx.restore();
 
   if (skin.id === "christmas") {
-    drawChristmasBackground();
-  }
-}
+    const t = performance.now() / 1000;
+    ctx.fillStyle = "#ffffff";
 
-function drawChristmasBackground() {
-  ctx.save();
+    for (let i = 0; i < 45; i++) {
+      ctx.globalAlpha = 0.35;
 
-  const time = performance.now() / 1000;
-  ctx.fillStyle = "rgba(255,255,255,0.65)";
-
-  for (let i = 0; i < 45; i++) {
-    const x =
-      (i * 97.3 + Math.sin(time + i) * 12 + W) % W;
-
-    const y =
-      (i * 53.7 + time * (12 + i % 6)) % H;
-
-    ctx.beginPath();
-    ctx.arc(x, y, 1.5 + i % 3, 0, Math.PI * 2);
-    ctx.fill();
+      ctx.beginPath();
+      ctx.arc(
+        (i * 97.3 + Math.sin(t + i) * 12 + W) % W,
+        (i * 53.7 + t * (12 + i % 6)) % H,
+        1 + i % 3,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+    }
   }
 
   ctx.restore();
 }
 
-/* =====================================================
-   CYBERSTAGE - FUTURISTIC FRETBOARD
-   ===================================================== */
+/* ==========================================
+   PADS FUTURISTES
+   ========================================== */
+
+function padPath(w, h, c) {
+  ctx.beginPath();
+
+  ctx.moveTo(-w / 2 + c, -h / 2);
+  ctx.lineTo(w / 2 - c, -h / 2);
+  ctx.lineTo(w / 2, -h / 2 + c);
+  ctx.lineTo(w / 2, h / 2 - c);
+  ctx.lineTo(w / 2 - c, h / 2);
+  ctx.lineTo(-w / 2 + c, h / 2);
+  ctx.lineTo(-w / 2, h / 2 - c);
+  ctx.lineTo(-w / 2, -h / 2 + c);
+
+  ctx.closePath();
+}
 
 function drawTrack() {
-
-  const skin = currentSkin();
-  const time = performance.now() / 1000;
+  const skin = skinNow();
+  const t = performance.now() / 1000;
 
   ctx.save();
 
-  /* =====================================
-     SURFACE DE LA PISTE
-     ===================================== */
-
+  // Surface de la piste
   ctx.beginPath();
-
-  ctx.moveTo(boundaryX(0, TOP_Y), TOP_Y);
-  ctx.lineTo(boundaryX(4, TOP_Y), TOP_Y);
-  ctx.lineTo(boundaryX(4, BOTTOM_Y), BOTTOM_Y);
-  ctx.lineTo(boundaryX(0, BOTTOM_Y), BOTTOM_Y);
-
+  ctx.moveTo(edge(0, TOP), TOP);
+  ctx.lineTo(edge(4, TOP), TOP);
+  ctx.lineTo(edge(4, BOTTOM), BOTTOM);
+  ctx.lineTo(edge(0, BOTTOM), BOTTOM);
   ctx.closePath();
 
-  const trackGradient = ctx.createLinearGradient(
-    0, TOP_Y, 0, BOTTOM_Y
+  const g = ctx.createLinearGradient(
+    0, TOP, 0, BOTTOM
   );
 
-  trackGradient.addColorStop(0, "#050a14");
-  trackGradient.addColorStop(0.65, "#09111f");
-  trackGradient.addColorStop(1, "#02050b");
+  g.addColorStop(0, "#050a14");
+  g.addColorStop(0.65, "#09111f");
+  g.addColorStop(1, "#02050b");
 
-  ctx.fillStyle = trackGradient;
+  ctx.fillStyle = g;
   ctx.fill();
 
-  /* =====================================
-     COLONNES
-     ===================================== */
-
+  // Colonnes et faisceaux lumineux
   for (let lane = 0; lane < 4; lane++) {
-
-    const active = laneFlash[lane] > 0;
+    const active = flashes[lane] > 0;
     const color = skin.colors[lane];
 
     ctx.beginPath();
 
-    ctx.moveTo(boundaryX(lane, TOP_Y), TOP_Y);
-    ctx.lineTo(boundaryX(lane + 1, TOP_Y), TOP_Y);
-
-    ctx.lineTo(
-      boundaryX(lane + 1, BOTTOM_Y),
-      BOTTOM_Y
-    );
-
-    ctx.lineTo(
-      boundaryX(lane, BOTTOM_Y),
-      BOTTOM_Y
-    );
+    ctx.moveTo(edge(lane, TOP), TOP);
+    ctx.lineTo(edge(lane + 1, TOP), TOP);
+    ctx.lineTo(edge(lane + 1, BOTTOM), BOTTOM);
+    ctx.lineTo(edge(lane, BOTTOM), BOTTOM);
 
     ctx.closePath();
 
     ctx.fillStyle = color;
-    ctx.globalAlpha = active ? 0.2 : 0.035;
+    ctx.globalAlpha = active ? 0.19 : 0.04;
     ctx.fill();
-
     ctx.globalAlpha = 1;
 
-    // Énergie verticale lorsqu'on appuie
     if (active) {
-
-      const x = laneX(lane, HIT_Y);
+      const x = laneX(lane, HIT);
 
       const beam = ctx.createLinearGradient(
-        0, HIT_Y - 160,
-        0, HIT_Y
+        0, HIT - 160,
+        0, HIT
       );
 
-      beam.addColorStop(0, "transparent");
+      beam.addColorStop(0, "rgba(0,0,0,0)");
       beam.addColorStop(1, color);
 
+      ctx.globalAlpha = 0.3;
       ctx.fillStyle = beam;
-      ctx.globalAlpha = 0.35;
 
-      ctx.fillRect(
-        x - 8,
-        HIT_Y - 160,
-        16,
-        160
-      );
-
+      ctx.fillRect(x - 8, HIT - 160, 16, 160);
       ctx.globalAlpha = 1;
     }
   }
 
-  /* =====================================
-     LIGNES DE SÉPARATION
-     ===================================== */
-
+  // Séparations
   for (let i = 0; i <= 4; i++) {
-
     ctx.beginPath();
 
-    ctx.moveTo(boundaryX(i, TOP_Y), TOP_Y);
-    ctx.lineTo(boundaryX(i, BOTTOM_Y), BOTTOM_Y);
+    ctx.moveTo(edge(i, TOP), TOP);
+    ctx.lineTo(edge(i, BOTTOM), BOTTOM);
 
     ctx.strokeStyle = skin.accent;
-    ctx.globalAlpha = 0.23;
+    ctx.globalAlpha = 0.25;
     ctx.lineWidth = 1.5;
-
     ctx.stroke();
   }
 
   ctx.globalAlpha = 1;
 
-  /* =====================================
-     REPÈRES DE RYTHME
-     ===================================== */
-
+  // Repères de rythme
   for (let i = 0; i < 7; i++) {
-
-    const y = TOP_Y + i * 78;
+    const y = TOP + i * 78;
 
     ctx.beginPath();
-
-    ctx.moveTo(boundaryX(0, y), y);
-    ctx.lineTo(boundaryX(4, y), y);
+    ctx.moveTo(edge(0, y), y);
+    ctx.lineTo(edge(4, y), y);
 
     ctx.strokeStyle = skin.accent;
     ctx.globalAlpha = 0.07;
-    ctx.lineWidth = 1;
-
     ctx.stroke();
   }
 
   ctx.globalAlpha = 1;
 
-  /* =====================================
-     LIGNE DE FRAPPE
-     ===================================== */
-
-  const lineGradient = ctx.createLinearGradient(
-    boundaryX(0, HIT_Y),
-    HIT_Y,
-    boundaryX(4, HIT_Y),
-    HIT_Y
-  );
-
-  lineGradient.addColorStop(0, "transparent");
-  lineGradient.addColorStop(0.2, skin.accent);
-  lineGradient.addColorStop(0.5, "#ffffff");
-  lineGradient.addColorStop(0.8, skin.accent);
-  lineGradient.addColorStop(1, "transparent");
-
+  // Ligne de frappe
   ctx.beginPath();
+  ctx.moveTo(edge(0, HIT), HIT);
+  ctx.lineTo(edge(4, HIT), HIT);
 
-  ctx.moveTo(boundaryX(0, HIT_Y), HIT_Y);
-  ctx.lineTo(boundaryX(4, HIT_Y), HIT_Y);
-
-  ctx.strokeStyle = lineGradient;
+  ctx.strokeStyle = "#ffffff";
   ctx.lineWidth = 3;
-
   ctx.shadowColor = skin.accent;
-  ctx.shadowBlur = 18;
-
+  ctx.shadowBlur = 17;
   ctx.stroke();
 
   ctx.restore();
 
-  /* =====================================
-     TOUCHES FUTURISTES
-     ===================================== */
-
+  // Quatre frettes futuristes
   for (let lane = 0; lane < 4; lane++) {
-
-    const x = laneX(lane, HIT_Y + 35);
-    const y = HIT_Y + 35;
-
+    const x = laneX(lane, HIT + 35);
+    const y = HIT + 35;
     const color = skin.colors[lane];
-    const active = laneFlash[lane] > 0;
-
-    const width = 65;
-    const height = 46;
+    const active = flashes[lane] > 0;
 
     ctx.save();
-
     ctx.translate(x, y);
 
-    /* OMBRE */
-
-    ctx.fillStyle = "rgba(0,0,0,0.65)";
-
-    ctx.fillRect(
-      -width / 2 + 2,
-      -height / 2 + 7,
-      width,
-      height
-    );
-
-    /* CHÂSSIS ANGULAIRE */
-
-    function padPath(w, h, cut) {
-
-      ctx.beginPath();
-
-      ctx.moveTo(-w / 2 + cut, -h / 2);
-      ctx.lineTo(w / 2 - cut, -h / 2);
-      ctx.lineTo(w / 2, -h / 2 + cut);
-
-      ctx.lineTo(w / 2, h / 2 - cut);
-      ctx.lineTo(w / 2 - cut, h / 2);
-
-      ctx.lineTo(-w / 2 + cut, h / 2);
-      ctx.lineTo(-w / 2, h / 2 - cut);
-
-      ctx.lineTo(-w / 2, -h / 2 + cut);
-
-      ctx.closePath();
-    }
-
-    padPath(width, height, 9);
-
+    // Châssis
+    padPath(65, 46, 9);
     ctx.fillStyle = "#050b16";
     ctx.fill();
 
-    /* CONTOUR NÉON */
-
+    // Contour néon
     ctx.strokeStyle = color;
     ctx.lineWidth = active ? 3.5 : 2;
-
     ctx.shadowColor = color;
     ctx.shadowBlur = active ? 28 : 8;
-
     ctx.stroke();
 
     ctx.shadowBlur = 0;
 
-    /* SURFACE INTERNE */
-
-    padPath(width - 10, height - 10, 6);
-
-    ctx.fillStyle = active
-      ? color
-      : "#0c1929";
-
+    // Surface intérieure
+    padPath(55, 36, 6);
+    ctx.fillStyle = active ? color : "#0c1929";
     ctx.fill();
 
-    /* LIGNES TECHNOLOGIQUES */
-
-    ctx.strokeStyle = active
-      ? "#ffffff"
-      : color;
-
-    ctx.globalAlpha = 0.6;
+    // Détails technologiques
+    ctx.strokeStyle = active ? "#ffffff" : color;
+    ctx.globalAlpha = 0.65;
     ctx.lineWidth = 1;
 
     ctx.beginPath();
 
-    ctx.moveTo(-22, -12);
-    ctx.lineTo(-13, -12);
-
-    ctx.moveTo(13, -12);
-    ctx.lineTo(22, -12);
-
-    ctx.moveTo(-22, 12);
-    ctx.lineTo(-13, 12);
-
-    ctx.moveTo(13, 12);
-    ctx.lineTo(22, 12);
+    for (const sx of [-1, 1]) {
+      for (const sy of [-1, 1]) {
+        ctx.moveTo(sx * 13, sy * 12);
+        ctx.lineTo(sx * 22, sy * 12);
+      }
+    }
 
     ctx.stroke();
-
     ctx.globalAlpha = 1;
 
-    /* LETTRE */
-
+    // Lettre
+    ctx.fillStyle = active ? "#06101a" : "#ffffff";
     ctx.font = "bold 21px Arial";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
-    ctx.fillStyle = active
-      ? "#06101a"
-      : "#ffffff";
+    ctx.fillText(LABELS[lane], 0, -2);
 
-    ctx.fillText(
-      KEY_LABELS[lane],
-      0,
-      -2
-    );
-
-    /* BARRE LUMINEUSE */
-
-    ctx.fillStyle = active
-      ? "#ffffff"
-      : color;
-
+    // Barre lumineuse
+    ctx.fillStyle = active ? "#ffffff" : color;
     ctx.shadowColor = color;
     ctx.shadowBlur = active ? 18 : 5;
 
-    ctx.fillRect(
-      -18,
-      height / 2 - 8,
-      36,
-      3
-    );
+    ctx.fillRect(-18, 15, 36, 3);
 
-    /* IMPULSION */
-
+    // Impulsion
     if (active) {
-
-      const pulse = 1 +
-        Math.sin(time * 30) * 0.06;
-
       ctx.save();
 
+      const pulse = 1 + Math.sin(t * 30) * 0.06;
       ctx.scale(pulse, pulse);
 
-      padPath(width + 10, height + 10, 11);
+      padPath(75, 56, 11);
 
       ctx.strokeStyle = color;
       ctx.lineWidth = 1.5;
-
-      ctx.globalAlpha = 0.65;
+      ctx.globalAlpha = 0.6;
       ctx.shadowBlur = 22;
-
       ctx.stroke();
 
       ctx.restore();
@@ -1434,36 +1136,40 @@ function drawTrack() {
   }
 }
 
+/* ==========================================
+   NOTES ET SCORE
+   ========================================== */
+
 function drawNotes() {
-  const skin = currentSkin();
-  const approach = SONGS[selectedSong].approach;
+  const skin = skinNow();
+  const approach = SONGS[songIndex].approach;
 
-  for (const note of notes) {
-    if (note.hit || note.missed) continue;
+  for (const n of notes) {
+    if (n.hit || n.missed) continue;
 
-    const remaining = note.time - songTime;
+    const remaining = n.time - songTime;
 
     if (remaining > approach || remaining < -0.15) {
       continue;
     }
 
-    const progress = 1 - remaining / approach;
-    const y = TOP_Y + progress * (HIT_Y - TOP_Y);
-    const x = laneX(note.lane, y);
-    const size = 10 + Math.max(0, progress) * 17;
+    const p = 1 - remaining / approach;
+    const y = TOP + p * (HIT - TOP);
+    const x = laneX(n.lane, y);
+    const size = 10 + Math.max(0, p) * 17;
 
     drawNoteShape(
       x,
       y,
       size,
-      skin.colors[note.lane],
+      skin.colors[n.lane],
       skin
     );
   }
 }
 
 function drawHUD() {
-  const skin = currentSkin();
+  const skin = skinNow();
 
   ctx.save();
 
@@ -1473,13 +1179,13 @@ function drawHUD() {
   ctx.shadowColor = skin.accent;
   ctx.shadowBlur = 8;
 
-  ctx.fillText(formatPoints(score), 18, 40);
+  ctx.fillText(fmt(score), 18, 40);
 
   ctx.shadowBlur = 0;
   ctx.font = "14px Arial";
   ctx.fillStyle = "#d7d7ec";
 
-  ctx.fillText(SONGS[selectedSong].name, 18, 65);
+  ctx.fillText(SONGS[songIndex].name, 18, 65);
 
   ctx.textAlign = "right";
 
@@ -1489,9 +1195,9 @@ function drawHUD() {
     ctx.fillText(combo + " COMBO", W - 18, 40);
   }
 
-  if (feedbackTimer > 0) {
+  if (feedbackTime > 0) {
     ctx.textAlign = "center";
-    ctx.font = "bold 35px Arial";
+    ctx.font = "bold 32px Arial";
 
     ctx.fillStyle =
       feedback === "PERFECT!" ? "#ffd700" :
@@ -1500,29 +1206,30 @@ function drawHUD() {
       "#ffffff";
 
     ctx.shadowColor = ctx.fillStyle;
-    ctx.shadowBlur = 20;
+    ctx.shadowBlur = 18;
+
     ctx.fillText(feedback, W / 2, 290);
   }
 
   ctx.restore();
 }
 
-/* =====================================================
-   ISIS - COURSE VERTICALE ET DANSE
-   ===================================================== */
+/* ==========================================
+   ISIS - COURSE ET DANSE
+   ========================================== */
 
 const isisImages = {};
 
 if (typeof window.isisSVG === "function") {
-  ["run1", "run2"].forEach(name => {
-    const image = new Image();
+  for (const name of ["run1", "run2"]) {
+    const im = new Image();
 
-    image.src =
+    im.src =
       "data:image/svg+xml;charset=utf-8," +
       encodeURIComponent(window.isisSVG(name));
 
-    isisImages[name] = image;
-  });
+    isisImages[name] = im;
+  }
 }
 
 const cat = {
@@ -1535,25 +1242,23 @@ const cat = {
 };
 
 function drawIsis(dt) {
-  if (!storage.get("isis", 0)) return;
+  if (!store.get("isis", 0)) return;
 
   const size = 30;
 
   cat.timer += dt;
   cat.modeTimer -= dt;
 
-  // Alternance course / danse
+  // Alterne entre course et danse
   if (cat.modeTimer <= 0) {
-    if (cat.mode === "run") {
-      cat.mode = "dance";
-      cat.modeTimer = 2 + Math.random() * 2;
-    } else {
-      cat.mode = "run";
-      cat.modeTimer = 5 + Math.random() * 6;
-    }
+    cat.mode = cat.mode === "run" ? "dance" : "run";
+
+    cat.modeTimer = cat.mode === "dance"
+      ? 2 + Math.random() * 2
+      : 5 + Math.random() * 6;
   }
 
-  // Déplacement vertical uniquement
+  // Course verticale uniquement
   if (cat.mode === "run") {
     if (cat.side === "left") {
       cat.y += cat.speed * dt;
@@ -1572,46 +1277,41 @@ function drawIsis(dt) {
     }
   }
 
-  // Position horizontale fixe
   const x = cat.side === "left" ? 16 : W - 16;
+  const dance = cat.mode === "dance";
 
-  let bounce = 0;
-  let rotation = 0;
-  let scaleX = 1;
-  let scaleY = 1;
+  const bounce = dance
+    ? -Math.abs(Math.sin(cat.timer * 9)) * 10
+    : Math.sin(cat.timer * 16) * 1.5;
 
-  if (cat.mode === "run") {
-    bounce = Math.sin(cat.timer * 16) * 1.5;
-
-    rotation = cat.side === "left"
+  const rotation = dance
+    ? Math.sin(cat.timer * 8) * 0.28
+    : cat.side === "left"
       ? Math.PI / 2
       : -Math.PI / 2;
-  } else {
-    bounce = -Math.abs(Math.sin(cat.timer * 9)) * 10;
-    rotation = Math.sin(cat.timer * 8) * 0.28;
-    scaleX = 1 + Math.sin(cat.timer * 9) * 0.08;
-    scaleY = 1 - Math.sin(cat.timer * 9) * 0.08;
-  }
 
   ctx.save();
 
   ctx.translate(x, cat.y + bounce);
   ctx.rotate(rotation);
-  ctx.scale(scaleX, scaleY);
 
-  const frame = Math.floor(
-    cat.timer * (cat.mode === "dance" ? 10 : 8)
-  ) % 2 ? "run1" : "run2";
+  if (dance) {
+    ctx.scale(
+      1 + Math.sin(cat.timer * 9) * 0.08,
+      1 - Math.sin(cat.timer * 9) * 0.08
+    );
+  }
 
-  const image = isisImages[frame];
+  const frame =
+    Math.floor(cat.timer * (dance ? 10 : 8)) % 2
+      ? "run1"
+      : "run2";
 
-  if (
-    image &&
-    image.complete &&
-    image.naturalWidth > 0
-  ) {
+  const im = isisImages[frame];
+
+  if (im && im.complete && im.naturalWidth > 0) {
     ctx.drawImage(
-      image,
+      im,
       -size / 2,
       -size / 2,
       size,
@@ -1624,21 +1324,21 @@ function drawIsis(dt) {
     ctx.fillText("🐈", 0, 0);
   }
 
-  // Notes de musique pendant la danse
-  if (cat.mode === "dance") {
+  // Notes musicales pendant la danse
+  if (dance) {
     ctx.save();
-
     ctx.rotate(-rotation);
+
     ctx.font = "16px Arial";
     ctx.textAlign = "center";
 
-    const float = Math.sin(cat.timer * 4) * 5;
+    const f = Math.sin(cat.timer * 4) * 5;
 
     ctx.fillStyle = "#ffd700";
-    ctx.fillText("♪", -18, -30 + float);
+    ctx.fillText("♪", -18, -30 + f);
 
     ctx.fillStyle = "#00eaff";
-    ctx.fillText("♫", 18, -38 - float);
+    ctx.fillText("♫", 18, -38 - f);
 
     ctx.restore();
   }
@@ -1646,13 +1346,13 @@ function drawIsis(dt) {
   ctx.restore();
 }
 
-/* =====================================================
-   ÉCRANS
-   ===================================================== */
+/* ==========================================
+   MENUS
+   ========================================== */
 
 function showScreen(name) {
-  document.querySelectorAll(".screen").forEach(el => {
-    el.classList.add("hidden");
+  document.querySelectorAll(".screen").forEach(e => {
+    e.classList.add("hidden");
   });
 
   const overlay = $("#overlay");
@@ -1671,16 +1371,16 @@ function showScreen(name) {
   }
 }
 
-function updateHeader() {
+function header() {
   $("#totalXp").textContent =
-    "⭐ " + formatPoints(totalPoints) + " pts";
+    "⭐ " + fmt(total) + " pts";
 }
 
 function updateMenu() {
-  updateHeader();
+  header();
 
   const next = SKINS.slice(0, 5).find(
-    skin => totalPoints < skin.threshold
+    s => total < s.threshold
   );
 
   if (!next) {
@@ -1688,28 +1388,28 @@ function updateMenu() {
     $("#menuNext").textContent =
       "🏆 Tous les skins permanents sont débloqués !";
   } else {
-    const previous = SKINS.slice(0, 5)
-      .filter(s => s.threshold <= totalPoints)
+    const prev = SKINS.slice(0, 5)
+      .filter(s => s.threshold <= total)
       .pop();
 
-    const start = previous?.threshold || 0;
-
-    const progress =
-      (totalPoints - start) /
-      Math.max(1, next.threshold - start);
+    const start = prev?.threshold || 0;
 
     $("#menuBar").style.width =
-      Math.min(100, progress * 100) + "%";
+      Math.min(
+        100,
+        100 * (total - start) /
+        Math.max(1, next.threshold - start)
+      ) + "%";
 
     $("#menuNext").textContent =
       "Prochain skin : " + next.name +
-      " (" + formatPoints(next.threshold) + " pts)";
+      " (" + fmt(next.threshold) + " pts)";
   }
 
-  if (christmasAvailable() && !christmasUnlocked()) {
+  if (xmasOpen() && !xmasOwned()) {
     $("#menuNext").textContent +=
       " 🎄 Défi Noël : " +
-      formatPoints(CHRISTMAS.requiredScore || 10000) +
+      fmt(XMAS.requiredScore || 10000) +
       " points en une partie !";
   }
 }
@@ -1717,6 +1417,7 @@ function updateMenu() {
 function showMenu() {
   state = "menu";
   $("#pauseBtn").classList.add("hidden");
+
   updateMenu();
   showScreen("menu");
 }
@@ -1727,24 +1428,24 @@ function showSongs() {
   const list = $("#songList");
   list.innerHTML = "";
 
-  SONGS.forEach((song, index) => {
-    const button = document.createElement("button");
+  SONGS.forEach((s, i) => {
+    const b = document.createElement("button");
 
-    button.type = "button";
-    button.className = "btn";
+    b.type = "button";
+    b.className = "btn";
 
-    button.textContent =
-      "🎵 " + song.name +
-      " | " + song.level +
-      " | " + song.bpm + " BPM";
+    b.textContent =
+      "🎵 " + s.name +
+      " | " + s.level +
+      " | " + s.bpm + " BPM";
 
-    button.addEventListener("click", () => {
-      selectedSong = index;
-      storage.set("song", index);
+    b.addEventListener("click", () => {
+      songIndex = i;
+      store.set("song", i);
       startGame();
     });
 
-    list.appendChild(button);
+    list.appendChild(b);
   });
 
   showScreen("songs");
@@ -1756,64 +1457,61 @@ function showSkins() {
   const grid = $("#skinGrid");
   grid.innerHTML = "";
 
-  SKINS.forEach(skin => {
-    const unlocked = skinUnlocked(skin);
-    const button = document.createElement("button");
+  SKINS.forEach(s => {
+    const owned = unlocked(s);
+    const b = document.createElement("button");
 
-    button.type = "button";
-    button.className = "btn";
-    button.style.borderColor = skin.accent;
+    b.type = "button";
+    b.className = "btn";
+    b.style.borderColor = s.accent;
 
     let label;
 
-    if (skin.id === "christmas") {
-      if (unlocked) {
-        label = "🎄 Christmas Hero ✓ Débloqué";
-      } else if (christmasAvailable()) {
-        label =
-          "🎄 Christmas Hero 🔒 " +
-          formatPoints(CHRISTMAS.requiredScore || 10000) +
-          " pts en UNE partie avant le 31/12";
-      } else {
-        label = "🎄 Christmas Hero 🔒 Événement terminé";
-      }
+    if (s.id === "christmas") {
+      label = owned
+        ? "🎄 Christmas Hero ✓ Débloqué"
+        : xmasOpen()
+          ? "🎄 Christmas Hero 🔒 " +
+            fmt(XMAS.requiredScore || 10000) +
+            " pts en UNE partie avant le 31/12"
+          : "🎄 Christmas Hero 🔒 Événement terminé";
     } else {
-      label = unlocked
-        ? "🎨 " + skin.name + " ✓ Débloqué"
-        : "🔒 " + skin.name +
-          " | " + formatPoints(skin.threshold) + " pts";
+      label = owned
+        ? "🎨 " + s.name + " ✓ Débloqué"
+        : "🔒 " + s.name +
+          " | " + fmt(s.threshold) + " pts";
     }
 
-    if (unlocked && selectedSkin === skin.id) {
+    if (owned && selectedSkin === s.id) {
       label += " ⭐ Équipé";
     }
 
-    button.textContent = label;
-    button.disabled = !unlocked;
+    b.textContent = label;
+    b.disabled = !owned;
 
-    button.addEventListener("click", () => {
-      selectedSkin = skin.id;
-      storage.set("skin", skin.id);
+    b.addEventListener("click", () => {
+      selectedSkin = s.id;
+      store.set("skin", s.id);
       showSkins();
     });
 
-    grid.appendChild(button);
+    grid.appendChild(b);
   });
 
   showScreen("skins");
 }
 
-/* =====================================================
-   DÉMARRAGE
-   ===================================================== */
+/* ==========================================
+   DEMARRAGE ET PAUSE
+   ========================================== */
 
 function startGame() {
   if (!initAudio()) {
-    alert("Web Audio n'est pas disponible.");
+    alert("Web Audio indisponible");
     return;
   }
 
-  notes = generateNotes();
+  notes = chart();
 
   score = 0;
   combo = 0;
@@ -1824,13 +1522,16 @@ function startGame() {
 
   songTime = 0;
   nextBeat = 0;
+  feedbackTime = 0;
   feedback = "";
-  feedbackTimer = 0;
 
   particles = [];
-  laneFlash.fill(0);
+  flashes.fill(0);
+  christmasNew = false;
 
   startTime = audio.currentTime + 0.6;
+  lastFrame = performance.now();
+
   state = "playing";
 
   $("#pauseBtn").classList.remove("hidden");
@@ -1841,10 +1542,7 @@ function pauseGame() {
   if (state !== "playing") return;
 
   state = "paused";
-
-  if (audio) {
-    audio.suspend().catch(() => {});
-  }
+  audio?.suspend().catch(() => {});
 
   showScreen("pause");
 }
@@ -1852,12 +1550,11 @@ function pauseGame() {
 function resumeGame() {
   if (state !== "paused") return;
 
-  if (audio) {
-    audio.resume().catch(() => {});
-  }
+  audio?.resume().catch(() => {});
 
   state = "playing";
   lastFrame = performance.now();
+
   showScreen(null);
 }
 
@@ -1866,82 +1563,84 @@ function quitGame() {
   showMenu();
 }
 
-/* =====================================================
+/* ==========================================
    FRAPPER UNE NOTE
-   ===================================================== */
+   ========================================== */
 
 function hitLane(lane) {
-  if (state !== "playing") return;
-  if (lane < 0 || lane > 3) return;
+  if (state !== "playing" || lane < 0 || lane > 3) {
+    return;
+  }
 
-  laneFlash[lane] = 0.16;
+  flashes[lane] = 0.16;
 
   let closest = null;
-  let bestDistance = Infinity;
+  let dist = Infinity;
 
-  for (const note of notes) {
-    if (note.hit || note.missed) continue;
-    if (note.lane !== lane) continue;
+  for (const n of notes) {
+    if (n.hit || n.missed || n.lane !== lane) {
+      continue;
+    }
 
-    const distance = Math.abs(note.time - songTime);
+    const d = Math.abs(n.time - songTime);
 
-    if (distance < bestDistance) {
-      closest = note;
-      bestDistance = distance;
+    if (d < dist) {
+      closest = n;
+      dist = d;
     }
   }
 
-  if (!closest || bestDistance > GOOD_WINDOW) {
+  if (!closest || dist > GOOD) {
     combo = 0;
     feedback = "MISS";
-    feedbackTimer = 0.4;
+    feedbackTime = 0.4;
     return;
   }
 
   closest.hit = true;
 
-  const multiplier = Math.min(
+  const mult = Math.min(
     4,
     1 + Math.floor(combo / 10)
   );
 
-  if (bestDistance <= PERFECT_WINDOW) {
+  if (dist <= PERFECT) {
     perfects++;
-    score += 100 * multiplier;
+    score += 100 * mult;
     feedback = "PERFECT!";
   } else {
     goods++;
-    score += 60 * multiplier;
+    score += 60 * mult;
     feedback = "GOOD!";
   }
 
   combo++;
   maxCombo = Math.max(maxCombo, combo);
-  feedbackTimer = 0.45;
+  feedbackTime = 0.45;
 
-  const skin = currentSkin();
+  burst(lane, skinNow().colors[lane]);
+  tone(closest.freq, 0.3, 0.12);
 
-  createParticles(lane, skin.colors[lane]);
-  playTone(closest.freq, 0.3, 0.12);
-
-  // Déblocage du skin Noël
+  // Déblocage de Noël
   if (
-    christmasAvailable() &&
-    !christmasUnlocked() &&
-    score >= Number(CHRISTMAS.requiredScore || 10000)
+    xmasOpen() &&
+    !xmasOwned() &&
+    score >= Number(XMAS.requiredScore || 10000)
   ) {
-    storage.set("christmasSkin", true);
+    store.set("christmasSkin", true);
+    christmasNew = true;
+
     feedback = "🎄 NOËL !";
-    feedbackTimer = 1.5;
+    feedbackTime = 1.5;
   }
 }
 
-/* =====================================================
-   CONTRÔLES
-   ===================================================== */
+/* ==========================================
+   CONTROLES
+   ========================================== */
 
-document.addEventListener("keydown", event => {
-  const key = event.key.toLowerCase();
+document.addEventListener("keydown", e => {
+  const key = e.key.toLowerCase();
 
   if (key === "escape") {
     if (state === "playing") {
@@ -1954,41 +1653,33 @@ document.addEventListener("keydown", event => {
 
   if (!(key in KEYS)) return;
 
-  event.preventDefault();
+  e.preventDefault();
 
-  if (event.repeat) return;
-
-  hitLane(KEYS[key]);
+  if (!e.repeat) {
+    hitLane(KEYS[key]);
+  }
 });
 
-canvas.style.touchAction = "none";
-
-canvas.addEventListener("pointerdown", event => {
+canvas.addEventListener("pointerdown", e => {
   if (state !== "playing") return;
 
-  event.preventDefault();
+  e.preventDefault();
 
-  const rect = canvas.getBoundingClientRect();
+  const r = canvas.getBoundingClientRect();
 
-  const x =
-    (event.clientX - rect.left) / rect.width * W;
+  const x = (e.clientX - r.left) / r.width * W;
+  const y = (e.clientY - r.top) / r.height * H;
 
-  const y =
-    (event.clientY - rect.top) / rect.height * H;
-
-  const width = trackWidth(y);
-  const left = W / 2 - width / 2;
-
-  const lane = Math.floor(
-    (x - left) / width * 4
+  const l = Math.floor(
+    (x - edge(0, y)) / widthAt(y) * 4
   );
 
-  hitLane(Math.floor(clamp(lane, 0, 3)));
+  hitLane(Math.floor(clamp(l, 0, 3)));
 });
 
-/* =====================================================
-   FIN DE PARTIE
-   ===================================================== */
+/* ==========================================
+   RESULTATS
+   ========================================== */
 
 function finishGame() {
   if (state !== "playing") return;
@@ -1996,97 +1687,89 @@ function finishGame() {
   state = "result";
   stopAudio();
 
-  const totalNotes = perfects + goods + misses;
+  const n = perfects + goods + misses;
 
-  const accuracy = totalNotes
-    ? ((perfects + goods * 0.6) / totalNotes) * 100
+  const acc = n
+    ? (perfects + goods * 0.6) / n * 100
     : 0;
 
   const grade =
-    accuracy >= 95 ? "S" :
-    accuracy >= 85 ? "A" :
-    accuracy >= 70 ? "B" :
-    accuracy >= 50 ? "C" : "D";
+    acc >= 95 ? "S" :
+    acc >= 85 ? "A" :
+    acc >= 70 ? "B" :
+    acc >= 50 ? "C" : "D";
 
-  const previousTotal = totalPoints;
+  const old = total;
+  total += score;
 
-  totalPoints += score;
-  storage.set("total", totalPoints);
+  store.set("total", total);
 
-  const best = Number(storage.get("best", 0)) || 0;
-
-  if (score > best) {
-    storage.set("best", score);
+  if (score > (Number(store.get("best", 0)) || 0)) {
+    store.set("best", score);
   }
 
-  $("#resSong").textContent = SONGS[selectedSong].name;
+  $("#resSong").textContent = SONGS[songIndex].name;
   $("#resGrade").textContent = grade;
-  $("#resScore").textContent = formatPoints(score);
-  $("#resAcc").textContent = accuracy.toFixed(1) + "%";
+  $("#resScore").textContent = fmt(score);
+  $("#resAcc").textContent = acc.toFixed(1) + "%";
   $("#resCombo").textContent = maxCombo;
 
   $("#resDetail").textContent =
     perfects + " / " + goods + " / " + misses;
 
-  const unlocked = SKINS.slice(0, 5).filter(
-    skin =>
-      previousTotal < skin.threshold &&
-      totalPoints >= skin.threshold
+  const messages = SKINS.slice(0, 5)
+    .filter(s =>
+      old < s.threshold &&
+      total >= s.threshold
+    )
+    .map(s => "🎉 " + s.name + " débloqué !");
+
+  if (christmasNew) {
+    messages.push("🎄 Christmas Hero débloqué !");
+  }
+
+  const box = $("#resUnlock");
+
+  box.classList.toggle(
+    "hidden",
+    messages.length === 0
   );
 
-  const unlockBox = $("#resUnlock");
+  box.textContent = messages.join(" ");
 
-  const messages = unlocked.map(
-    skin => "🎉 " + skin.name + " débloqué !"
-  );
-
-  if (christmasUnlocked()) {
-    messages.push(
-      "🎄 Christmas Hero est dans ta collection !"
-    );
+  if (total >= Number(CFG.secretPoints || 300000)) {
+    store.set("secret", true);
   }
 
-  if (messages.length) {
-    unlockBox.classList.remove("hidden");
-    unlockBox.textContent = messages.join(" ");
-  } else {
-    unlockBox.classList.add("hidden");
-  }
+  const secret = $("#resSecret");
+  const hasSecret = store.get("secret", false);
 
-  const secretBox = $("#resSecret");
-  const secretPoints = CFG.secretPoints || 300000;
+  secret.classList.toggle("hidden", !hasSecret);
 
-  if (totalPoints >= secretPoints) {
-    storage.set("secret", true);
-  }
-
-  if (storage.get("secret", false)) {
-    secretBox.classList.remove("hidden");
-    secretBox.textContent =
-      "🐈 SECRET DÉBLOQUÉ ! " +
-      (CFG.secretText || "Un mystère t'attend...");
-  } else {
-    secretBox.classList.add("hidden");
-  }
+  secret.textContent = hasSecret
+    ? "🐈 SECRET DÉBLOQUÉ ! " +
+      (CFG.secretText || "Un mystère t'attend...")
+    : "";
 
   $("#resNext").textContent =
-    "Total cumulé : " +
-    formatPoints(totalPoints) + " points";
+    "Total cumulé : " + fmt(total) + " points";
 
   $("#pauseBtn").classList.add("hidden");
 
-  updateHeader();
+  header();
   showScreen("result");
 }
 
-/* =====================================================
-   MISE À JOUR
-   ===================================================== */
+/* ==========================================
+   BOUCLE DU JEU
+   ========================================== */
 
 function update(dt) {
-  if (state !== "playing") return;
-
-  if (!audio || audio.state !== "running") {
+  if (
+    state !== "playing" ||
+    !audio ||
+    audio.state !== "running"
+  ) {
     return;
   }
 
@@ -2096,49 +1779,43 @@ function update(dt) {
   );
 
   while (
-    nextBeat * beatDuration <= songTime &&
-    nextBeat * beatDuration < songDuration
+    nextBeat * beatLength <= songTime &&
+    nextBeat * beatLength < duration
   ) {
-    playBeat(nextBeat);
+    beatSound(nextBeat);
     nextBeat++;
   }
 
-  for (const note of notes) {
-    if (note.hit || note.missed) continue;
-
-    if (songTime > note.time + GOOD_WINDOW) {
-      note.missed = true;
+  for (const n of notes) {
+    if (
+      !n.hit &&
+      !n.missed &&
+      songTime > n.time + GOOD
+    ) {
+      n.missed = true;
       misses++;
       combo = 0;
     }
   }
 
   for (let i = 0; i < 4; i++) {
-    laneFlash[i] = Math.max(
-      0,
-      laneFlash[i] - dt
-    );
+    flashes[i] = Math.max(0, flashes[i] - dt);
   }
 
-  feedbackTimer = Math.max(
+  feedbackTime = Math.max(
     0,
-    feedbackTimer - dt
+    feedbackTime - dt
   );
 
   updateParticles(dt);
 
-  if (songTime >= songDuration) {
+  if (songTime >= duration) {
     finishGame();
   }
 }
 
-/* =====================================================
-   RENDU
-   ===================================================== */
-
 function render(dt) {
   ctx.clearRect(0, 0, W, H);
-
   drawBackground();
 
   if (state === "playing" || state === "paused") {
@@ -2147,59 +1824,56 @@ function render(dt) {
     drawParticles();
     drawHUD();
 
-    if (state === "playing") {
-      drawIsis(dt);
-    } else {
-      drawIsis(0);
-    }
+    drawIsis(state === "playing" ? dt : 0);
   }
 }
 
-function gameLoop(timestamp) {
+function loop(t) {
   if (!lastFrame) {
-    lastFrame = timestamp;
+    lastFrame = t;
   }
 
   const dt = Math.min(
     0.05,
-    Math.max(0, (timestamp - lastFrame) / 1000)
+    Math.max(0, (t - lastFrame) / 1000)
   );
 
-  lastFrame = timestamp;
+  lastFrame = t;
 
   update(dt);
   render(dt);
 
-  requestAnimationFrame(gameLoop);
+  requestAnimationFrame(loop);
 }
 
-/* =====================================================
-   BOUTONS
-   ===================================================== */
+/* ==========================================
+   BOUTONS HTML
+   ========================================== */
 
-$("#btnPlay").addEventListener("click", showSongs);
-$("#btnSkins").addEventListener("click", showSkins);
+const bind = (id, fn) =>
+  $(id).addEventListener("click", fn);
 
-$("#btnSongsBack").addEventListener("click", showMenu);
-$("#btnSkinsBack").addEventListener("click", showMenu);
+bind("#btnPlay", showSongs);
+bind("#btnSkins", showSkins);
 
-$("#pauseBtn").addEventListener("click", pauseGame);
-$("#btnResume").addEventListener("click", resumeGame);
-$("#btnQuit").addEventListener("click", quitGame);
+bind("#btnSongsBack", showMenu);
+bind("#btnSkinsBack", showMenu);
 
-$("#btnAgain").addEventListener("click", startGame);
+bind("#pauseBtn", pauseGame);
+bind("#btnResume", resumeGame);
+bind("#btnQuit", quitGame);
 
-$("#btnSongs2").addEventListener("click", showSongs);
-$("#btnSkins2").addEventListener("click", showSkins);
-$("#btnMenu").addEventListener("click", showMenu);
+bind("#btnAgain", startGame);
 
-/* =====================================================
+bind("#btnSongs2", showSongs);
+bind("#btnSkins2", showSkins);
+bind("#btnMenu", showMenu);
+
+/* ==========================================
    INITIALISATION
-   ===================================================== */
+   ========================================== */
 
-updateMenu();
 showMenu();
-
-requestAnimationFrame(gameLoop);
+requestAnimationFrame(loop);
 
 })();
