@@ -2,7 +2,7 @@
 "use strict";
 
 /* =====================================================
-   HERO GAME - ARCADE EDITION
+   HERO GAME - PREMIUM ARCADE EDITION
    ===================================================== */
 
 const CFG = window.CONFIG || {};
@@ -10,7 +10,6 @@ const $ = s => document.querySelector(s);
 
 const W = 400;
 const H = 720;
-
 const TOP_Y = 105;
 const HIT_Y = 590;
 const BOTTOM_Y = 710;
@@ -26,13 +25,6 @@ const KEYS = {
 };
 
 const KEY_LABELS = ["D", "F", "J", "K"];
-
-const DEFAULT_COLORS = [
-  "#39e75f",
-  "#ff4d6d",
-  "#ffd447",
-  "#3b91ff"
-];
 
 const clamp = (value, min, max) => {
   const n = Number(value);
@@ -51,13 +43,8 @@ const formatPoints = n =>
 const storage = {
   get(key, fallback) {
     try {
-      const value = localStorage.getItem(
-        "heroGame:" + key
-      );
-
-      return value === null
-        ? fallback
-        : JSON.parse(value);
+      const value = localStorage.getItem("heroGame:" + key);
+      return value === null ? fallback : JSON.parse(value);
     } catch {
       return fallback;
     }
@@ -87,107 +74,65 @@ const SKINS = [
   {
     id: "classic",
     name: "Classique Rock",
-    desc: "Le véritable esprit arcade.",
-    shape: "circle",
+    shape: "pick",
     bg1: "#190b30",
     bg2: "#04040d",
-    colors: [
-      "#39e75f",
-      "#ff4d6d",
-      "#ffd447",
-      "#3b91ff"
-    ],
+    colors: ["#39e75f", "#ff4d6d", "#ffd447", "#3b91ff"],
     accent: "#b78cff"
   },
-
   {
     id: "neon",
     name: "Cyber Genji",
-    desc: "La voie du cyber-ninja.",
     shape: "hex",
     bg1: "#092e1b",
     bg2: "#010b08",
-    colors: [
-      "#b6ff00",
-      "#00ffa3",
-      "#00eaff",
-      "#8aff45"
-    ],
+    colors: ["#b6ff00", "#00ffa3", "#00eaff", "#8aff45"],
     accent: "#9dff00"
   },
-
   {
     id: "shuriken",
     name: "Shuriken Master",
-    desc: "Chaque note devient une arme.",
-    shape: "star",
+    shape: "shuriken",
     bg1: "#082b3d",
     bg2: "#020711",
-    colors: [
-      "#00eaff",
-      "#00ffc8",
-      "#a5f7ff",
-      "#65ff9c"
-    ],
+    colors: ["#00eaff", "#00ffc8", "#a5f7ff", "#65ff9c"],
     accent: "#00eaff"
   },
-
   {
     id: "dragon",
     name: "Dragon Blade",
-    desc: "Libère le pouvoir du dragon.",
-    shape: "diamond",
+    shape: "blade",
     bg1: "#053a2b",
     bg2: "#010d0c",
-    colors: [
-      "#00ff99",
-      "#37ff54",
-      "#00eaff",
-      "#c2ff00"
-    ],
+    colors: ["#00ff99", "#37ff54", "#00eaff", "#c2ff00"],
     accent: "#00ffae"
   },
-
   {
     id: "gold",
     name: "Légende Dorée",
-    desc: "Réservé aux véritables légendes.",
-    shape: "star",
+    shape: "gold",
     bg1: "#4b2d05",
     bg2: "#110900",
-    colors: [
-      "#ffd700",
-      "#ffae00",
-      "#fff0a3",
-      "#ff7b00"
-    ],
+    colors: ["#ffd700", "#ffae00", "#fff0a3", "#ff7b00"],
     accent: "#ffd700"
   },
-
   {
     id: "christmas",
     name: "Christmas Hero",
-    desc: "Le skin événementiel de Noël.",
     shape: "snowflake",
     bg1: "#123b4b",
     bg2: "#061321",
-    colors: [
-      "#ff4242",
-      "#ffffff",
-      "#43e888",
-      "#83ddff"
-    ],
+    colors: ["#ff4242", "#ffffff", "#43e888", "#83ddff"],
     accent: "#ffffff"
   }
 ];
 
 const THRESHOLDS =
-  CFG.skinThresholds ||
-  [0, 15000, 45000, 100000, 200000];
+  CFG.skinThresholds || [0, 15000, 45000, 100000, 200000];
 
-SKINS.forEach((skin, index) => {
-  skin.threshold = index < 5
-    ? Number(THRESHOLDS[index] ?? index * 50000)
+SKINS.forEach((skin, i) => {
+  skin.threshold = i < 5
+    ? Number(THRESHOLDS[i] ?? i * 50000)
     : null;
 });
 
@@ -211,26 +156,19 @@ function christmasUnlocked() {
   return storage.get("christmasSkin", false) === true;
 }
 
+let totalPoints = Number(storage.get("total", 0)) || 0;
+let selectedSkin = storage.get("skin", "classic");
+
 function skinUnlocked(skin) {
   if (skin.id === "christmas") {
     return christmasUnlocked();
   }
-
   return totalPoints >= skin.threshold;
 }
 
-let totalPoints =
-  Number(storage.get("total", 0)) || 0;
-
-let selectedSkin =
-  storage.get("skin", "classic");
-
 function currentSkin() {
   const skin = SKINS.find(s => s.id === selectedSkin);
-
-  return skin && skinUnlocked(skin)
-    ? skin
-    : SKINS[0];
+  return skin && skinUnlocked(skin) ? skin : SKINS[0];
 }
 
 /* =====================================================
@@ -238,24 +176,9 @@ function currentSkin() {
    ===================================================== */
 
 const DEFAULT_SONGS = [
-  {
-    name: "Morceau 1",
-    bpm: 100,
-    level: "Facile",
-    approach: 1.7
-  },
-  {
-    name: "Morceau 2",
-    bpm: 120,
-    level: "Normal",
-    approach: 1.6
-  },
-  {
-    name: "Morceau 3",
-    bpm: 140,
-    level: "Difficile",
-    approach: 1.5
-  }
+  { name: "Morceau 1", bpm: 100, level: "Facile", approach: 1.7 },
+  { name: "Morceau 2", bpm: 120, level: "Normal", approach: 1.6 },
+  { name: "Morceau 3", bpm: 140, level: "Difficile", approach: 1.5 }
 ];
 
 const SONGS = DEFAULT_SONGS.map((song, i) => {
@@ -265,11 +188,7 @@ const SONGS = DEFAULT_SONGS.map((song, i) => {
     ...song,
     ...custom,
     bpm: clamp(custom.bpm ?? song.bpm, 70, 180),
-    approach: clamp(
-      custom.approach ?? song.approach,
-      1,
-      3
-    )
+    approach: clamp(custom.approach ?? song.approach, 1, 3)
   };
 });
 
@@ -294,11 +213,9 @@ const CHORDS = [
   ]
 ];
 
-let selectedSong = Math.floor(clamp(
-  storage.get("song", 0),
-  0,
-  SONGS.length - 1
-));
+let selectedSong = Math.floor(
+  clamp(storage.get("song", 0), 0, SONGS.length - 1)
+);
 
 /* =====================================================
    OPTIONS DE TEST
@@ -308,13 +225,8 @@ const params = new URLSearchParams(location.search);
 
 if (params.get("reset") === "1") {
   [
-    "total",
-    "best",
-    "skin",
-    "song",
-    "secret",
-    "isis",
-    "christmasSkin"
+    "total", "best", "skin", "song",
+    "secret", "isis", "christmasSkin"
   ].forEach(key => storage.remove(key));
 
   totalPoints = 0;
@@ -359,16 +271,9 @@ function fit() {
     wrap.clientHeight / H
   );
 
-  stage.style.width =
-    Math.floor(W * scale) + "px";
-
-  stage.style.height =
-    Math.floor(H * scale) + "px";
-
-  stage.style.setProperty(
-    "--s",
-    scale.toFixed(3)
-  );
+  stage.style.width = Math.floor(W * scale) + "px";
+  stage.style.height = Math.floor(H * scale) + "px";
+  stage.style.setProperty("--s", scale.toFixed(3));
 }
 
 window.addEventListener("resize", fit);
@@ -391,43 +296,28 @@ function stopAudio() {
 
 function initAudio() {
   const AudioClass =
-    window.AudioContext ||
-    window.webkitAudioContext;
+    window.AudioContext || window.webkitAudioContext;
 
   if (!AudioClass) return false;
 
   stopAudio();
-
   audio = new AudioClass();
   audio.resume().catch(() => {});
-
   return true;
 }
 
-function playTone(
-  frequency,
-  duration = 0.2,
-  volume = 0.12
-) {
+function playTone(frequency, duration = 0.2, volume = 0.12) {
   if (!audio || audio.state !== "running") return;
 
   const now = audio.currentTime;
-
   const osc = audio.createOscillator();
   const gain = audio.createGain();
 
   osc.type = "sawtooth";
   osc.frequency.value = frequency;
 
-  gain.gain.setValueAtTime(
-    Math.max(0.001, volume),
-    now
-  );
-
-  gain.gain.exponentialRampToValueAtTime(
-    0.001,
-    now + duration
-  );
+  gain.gain.setValueAtTime(Math.max(0.001, volume), now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
   osc.connect(gain);
   gain.connect(audio.destination);
@@ -444,16 +334,10 @@ function playKick() {
   const gain = audio.createGain();
 
   osc.frequency.setValueAtTime(150, now);
-  osc.frequency.exponentialRampToValueAtTime(
-    45,
-    now + 0.12
-  );
+  osc.frequency.exponentialRampToValueAtTime(45, now + 0.12);
 
   gain.gain.setValueAtTime(0.35, now);
-  gain.gain.exponentialRampToValueAtTime(
-    0.001,
-    now + 0.2
-  );
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
 
   osc.connect(gain);
   gain.connect(audio.destination);
@@ -497,15 +381,11 @@ let beatDuration = 0.5;
 let nextBeat = 0;
 
 let lastFrame = 0;
-
 let feedback = "";
 let feedbackTimer = 0;
-
 let particles = [];
 
 const laneFlash = [0, 0, 0, 0];
-
-let christmasEligibleThisRun = false;
 
 /* =====================================================
    GÉNÉRATION DES NOTES
@@ -516,30 +396,18 @@ function randomGenerator(seed) {
     seed |= 0;
     seed = seed + 0x6D2B79F5 | 0;
 
-    let t = Math.imul(
-      seed ^ seed >>> 15,
-      1 | seed
-    );
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
 
-    t = t + Math.imul(
-      t ^ t >>> 7,
-      61 | t
-    ) ^ t;
-
-    return ((t ^ t >>> 14) >>> 0) /
-      4294967296;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
 }
 
 function generateNotes() {
   const song = SONGS[selectedSong];
-
   beatDuration = 60 / song.bpm;
 
-  const random = randomGenerator(
-    2026 + selectedSong * 137
-  );
-
+  const random = randomGenerator(2026 + selectedSong * 137);
   const generated = [];
   const difficulty = selectedSong + 1;
 
@@ -554,17 +422,13 @@ function generateNotes() {
     } else if (difficulty === 2) {
       beats = [0, 0.5, 1, 2, 2.5, 3];
     } else {
-      beats = [
-        0, 0.5, 1, 1.5,
-        2, 2.5, 3, 3.5
-      ];
+      beats = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5];
     }
 
     for (const beat of beats) {
       if (random() < 0.12) continue;
 
       const lane = Math.floor(random() * 4);
-
       const time =
         (introBars + bar) * 4 * beatDuration +
         beat * beatDuration;
@@ -600,14 +464,13 @@ function generateNotes() {
   generated.sort((a, b) => a.time - b.time);
 
   songDuration =
-    (totalBars + introBars + 2) *
-    4 * beatDuration;
+    (totalBars + introBars + 2) * 4 * beatDuration;
 
   return generated;
 }
 
 /* =====================================================
-   GÉOMÉTRIE
+   GÉOMÉTRIE DE LA PISTE
    ===================================================== */
 
 function trackWidth(y) {
@@ -641,7 +504,7 @@ function boundaryX(boundary, y) {
 function createParticles(lane, color) {
   const x = laneX(lane, HIT_Y);
 
-  for (let i = 0; i < 15; i++) {
+  for (let i = 0; i < 16; i++) {
     const angle = Math.random() * Math.PI * 2;
     const speed = 70 + Math.random() * 180;
 
@@ -694,9 +557,7 @@ function polygon(x, y, radius, sides, rotation = 0) {
   ctx.beginPath();
 
   for (let i = 0; i < sides; i++) {
-    const angle =
-      rotation + i * Math.PI * 2 / sides;
-
+    const angle = rotation + i * Math.PI * 2 / sides;
     const px = x + Math.cos(angle) * radius;
     const py = y + Math.sin(angle) * radius;
 
@@ -707,15 +568,12 @@ function polygon(x, y, radius, sides, rotation = 0) {
   ctx.closePath();
 }
 
-function star(x, y, outer, inner, points = 5) {
+function starPath(x, y, outer, inner, points = 5) {
   ctx.beginPath();
 
   for (let i = 0; i < points * 2; i++) {
     const radius = i % 2 === 0 ? outer : inner;
-
-    const angle =
-      -Math.PI / 2 +
-      i * Math.PI / points;
+    const angle = -Math.PI / 2 + i * Math.PI / points;
 
     const px = x + Math.cos(angle) * radius;
     const py = y + Math.sin(angle) * radius;
@@ -727,218 +585,317 @@ function star(x, y, outer, inner, points = 5) {
   ctx.closePath();
 }
 
-function drawSnowflake(x, y, radius) {
+function pickPath(s) {
   ctx.beginPath();
 
-  for (let i = 0; i < 6; i++) {
-    const a = i * Math.PI / 3;
+  ctx.moveTo(0, s * 1.15);
 
-    const dx = Math.cos(a);
-    const dy = Math.sin(a);
+  ctx.bezierCurveTo(
+    -s * 0.35, s * 1.02,
+    -s * 1.08, -s * 0.18,
+    -s * 0.88, -s * 0.68
+  );
 
-    ctx.moveTo(x, y);
-    ctx.lineTo(
-      x + dx * radius,
-      y + dy * radius
+  ctx.bezierCurveTo(
+    -s * 0.65, -s * 1.23,
+    s * 0.65, -s * 1.23,
+    s * 0.88, -s * 0.68
+  );
+
+  ctx.bezierCurveTo(
+    s * 1.08, -s * 0.18,
+    s * 0.35, s * 1.02,
+    0, s * 1.15
+  );
+
+  ctx.closePath();
+}
+
+/* =====================================================
+   DESSIN DES NOTES PREMIUM
+   ===================================================== */
+
+function drawNoteShape(x, y, size, color, skin) {
+  ctx.save();
+  ctx.translate(x, y);
+
+  const t = performance.now() / 1000;
+  const s = size * 0.88;
+
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 20;
+  ctx.lineWidth = 2;
+
+  /* CLASSIQUE : MÉDIATOR 3D */
+
+  if (skin.shape === "pick") {
+    ctx.rotate(Math.sin(t * 2 + x) * 0.025);
+
+    // Ombre portée
+    ctx.save();
+    ctx.translate(2, 5);
+    pickPath(s);
+    ctx.fillStyle = "rgba(0,0,0,0.7)";
+    ctx.shadowColor = "#000";
+    ctx.shadowBlur = 14;
+    ctx.fill();
+    ctx.restore();
+
+    // Corps brillant
+    pickPath(s);
+
+    const gradient = ctx.createLinearGradient(
+      -s, -s, s, s
     );
 
-    for (const sign of [-1, 1]) {
-      const bx = x + dx * radius * 0.65;
-      const by = y + dy * radius * 0.65;
+    gradient.addColorStop(0, "#ffffff");
+    gradient.addColorStop(0.18, color);
+    gradient.addColorStop(0.65, color);
+    gradient.addColorStop(1, "#101525");
 
-      const branchAngle =
-        a + Math.PI + sign * Math.PI / 4;
+    ctx.fillStyle = gradient;
+    ctx.fill();
 
-      ctx.moveTo(bx, by);
-      ctx.lineTo(
-        bx + Math.cos(branchAngle) * radius * 0.3,
-        by + Math.sin(branchAngle) * radius * 0.3
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "rgba(255,255,255,0.9)";
+    ctx.stroke();
+
+    // Reflet
+    ctx.beginPath();
+    ctx.ellipse(
+      -s * 0.25, -s * 0.55,
+      s * 0.35, s * 0.12,
+      -0.3, 0, Math.PI * 2
+    );
+
+    ctx.fillStyle = "rgba(255,255,255,0.75)";
+    ctx.fill();
+
+    ctx.fillStyle = "#101525";
+    ctx.font = "bold " + Math.max(10, s * 0.55) + "px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("★", 0, -s * 0.08);
+  }
+
+  /* CYBER GENJI : HEXAGONE FUTURISTE */
+
+  else if (skin.shape === "hex") {
+    ctx.rotate(t * 0.45);
+
+    polygon(0, 0, s * 1.15, 6, Math.PI / 6);
+
+    const gradient = ctx.createRadialGradient(
+      -s * 0.3, -s * 0.3, 1,
+      0, 0, s * 1.4
+    );
+
+    gradient.addColorStop(0, "#ffffff");
+    gradient.addColorStop(0.3, color);
+    gradient.addColorStop(1, "#06351d");
+
+    ctx.fillStyle = gradient;
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "#d7ffae";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    polygon(0, 0, s * 0.65, 6, Math.PI / 6);
+    ctx.strokeStyle = "rgba(255,255,255,0.65)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(0, 0, s * 0.17, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  /* SHURIKEN : 4 LAMES MÉTALLIQUES */
+
+  else if (skin.shape === "shuriken") {
+    ctx.rotate(t * 3.5);
+
+    for (let i = 0; i < 4; i++) {
+      ctx.save();
+      ctx.rotate(i * Math.PI / 2);
+
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.35, -s * 0.25);
+      ctx.lineTo(0, -s * 1.35);
+      ctx.lineTo(s * 0.4, -s * 0.35);
+      ctx.lineTo(s * 0.15, 0);
+      ctx.closePath();
+
+      const gradient = ctx.createLinearGradient(
+        -s, -s, s, s
       );
+
+      gradient.addColorStop(0, "#ffffff");
+      gradient.addColorStop(0.4, color);
+      gradient.addColorStop(1, "#183747");
+
+      ctx.fillStyle = gradient;
+      ctx.fill();
+
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "#d8faff";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    ctx.fillStyle = "#09212e";
+    ctx.beginPath();
+    ctx.arc(0, 0, s * 0.25, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  /* DRAGON BLADE : LAME DE JADE */
+
+  else if (skin.shape === "blade") {
+    ctx.rotate(Math.sin(t * 2) * 0.08);
+
+    // Traînée d'énergie
+    const trail = ctx.createLinearGradient(
+      0, -s * 2.5, 0, s
+    );
+
+    trail.addColorStop(0, "rgba(0,255,170,0)");
+    trail.addColorStop(1, color);
+
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.5, -s * 2);
+    ctx.lineTo(s * 0.5, -s * 2);
+    ctx.lineTo(s * 0.4, s * 0.6);
+    ctx.lineTo(-s * 0.4, s * 0.6);
+    ctx.closePath();
+
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = trail;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // Lame
+    ctx.beginPath();
+    ctx.moveTo(0, -s * 1.35);
+    ctx.lineTo(s * 0.65, -s * 0.2);
+    ctx.lineTo(s * 0.35, s * 0.95);
+    ctx.lineTo(0, s * 1.2);
+    ctx.lineTo(-s * 0.35, s * 0.95);
+    ctx.lineTo(-s * 0.65, -s * 0.2);
+    ctx.closePath();
+
+    const gradient = ctx.createLinearGradient(
+      -s, 0, s, 0
+    );
+
+    gradient.addColorStop(0, "#075b45");
+    gradient.addColorStop(0.45, color);
+    gradient.addColorStop(0.65, "#ffffff");
+    gradient.addColorStop(1, "#08705d");
+
+    ctx.fillStyle = gradient;
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "#baffeb";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(0, -s * 1.1);
+    ctx.lineTo(0, s * 0.85);
+    ctx.strokeStyle = "rgba(255,255,255,0.75)";
+    ctx.stroke();
+  }
+
+  /* LÉGENDE DORÉE : ÉTOILE PRÉCIEUSE */
+
+  else if (skin.shape === "gold") {
+    ctx.rotate(Math.sin(t * 2) * 0.12);
+
+    starPath(0, 0, s * 1.2, s * 0.52, 5);
+
+    const gradient = ctx.createLinearGradient(
+      -s, -s, s, s
+    );
+
+    gradient.addColorStop(0, "#ffffff");
+    gradient.addColorStop(0.2, "#fff2a0");
+    gradient.addColorStop(0.5, "#ffd700");
+    gradient.addColorStop(1, "#a86500");
+
+    ctx.fillStyle = gradient;
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "#fff5c2";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = "#fff9d9";
+    ctx.beginPath();
+    ctx.arc(-s * 0.2, -s * 0.2, s * 0.15, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Étincelles
+    for (let i = 0; i < 4; i++) {
+      const a = t * 1.5 + i * Math.PI / 2;
+      const r = s * 1.5;
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(
+        Math.cos(a) * r,
+        Math.sin(a) * r,
+        1.5,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
     }
   }
 
-  ctx.stroke();
-}
+  /* NOËL : FLOCON CRISTALLIN */
 
-/* ==========================================
-   MEDIATORS PREMIUM - EFFET 3D
-   ========================================== */
+  else if (skin.shape === "snowflake") {
+    ctx.rotate(t * 0.35);
 
-function drawNoteShape(x, y, size, color, skin) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    ctx.shadowBlur = 22;
 
-  ctx.save();
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3;
 
-  ctx.translate(x, y);
+      ctx.save();
+      ctx.rotate(a);
 
-  // Légère inclinaison
-  const tilt = Math.sin(
-    performance.now() / 650 + x
-  ) * 0.025;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -s * 1.25);
 
-  ctx.rotate(tilt);
+      ctx.moveTo(0, -s * 0.7);
+      ctx.lineTo(-s * 0.3, -s * 0.95);
 
-  // Taille affinée
-  const s = size * 0.88;
+      ctx.moveTo(0, -s * 0.7);
+      ctx.lineTo(s * 0.3, -s * 0.95);
 
-  function pickPath(offsetY = 0) {
+      ctx.stroke();
+      ctx.restore();
+    }
 
-    ctx.beginPath();
-
-    // Pointe inférieure arrondie
-    ctx.moveTo(0, s * 1.15 + offsetY);
-
-    ctx.bezierCurveTo(
-      -s * 0.35,
-      s * 1.02 + offsetY,
-      -s * 1.08,
-      -s * 0.18 + offsetY,
-      -s * 0.88,
-      -s * 0.68 + offsetY
-    );
-
-    // Bord supérieur arrondi
-    ctx.bezierCurveTo(
-      -s * 0.65,
-      -s * 1.23 + offsetY,
-      s * 0.65,
-      -s * 1.23 + offsetY,
-      s * 0.88,
-      -s * 0.68 + offsetY
-    );
-
-    // Côté droit
-    ctx.bezierCurveTo(
-      s * 1.08,
-      -s * 0.18 + offsetY,
-      s * 0.35,
-      s * 1.02 + offsetY,
-      0,
-      s * 1.15 + offsetY
-    );
-
-    ctx.closePath();
-
-  }
-
-  // Ombre sous le médiator
-  ctx.save();
-
-  ctx.translate(2, 5);
-
-  pickPath();
-
-  ctx.fillStyle = "rgba(0,0,0,0.65)";
-  ctx.shadowColor = "#000000";
-  ctx.shadowBlur = 14;
-
-  ctx.fill();
-
-  ctx.restore();
-
-  // Halo lumineux
-  ctx.save();
-
-  pickPath();
-
-  ctx.shadowColor = color;
-  ctx.shadowBlur = 24;
-  ctx.fillStyle = color;
-  ctx.globalAlpha = 0.55;
-
-  ctx.fill();
-
-  ctx.restore();
-
-  // Corps principal
-  pickPath();
-
-  const gradient = ctx.createLinearGradient(
-    -s,
-    -s,
-    s,
-    s
-  );
-
-  gradient.addColorStop(0, "#ffffff");
-  gradient.addColorStop(0.15, color);
-  gradient.addColorStop(0.65, color);
-  gradient.addColorStop(1, "#101525");
-
-  ctx.fillStyle = gradient;
-  ctx.fill();
-
-  // Contour brillant
-  ctx.strokeStyle = "rgba(255,255,255,0.85)";
-  ctx.lineWidth = Math.max(1, s * 0.07);
-  ctx.stroke();
-
-  // Reflet supérieur
-  ctx.beginPath();
-
-  ctx.ellipse(
-    -s * 0.24,
-    -s * 0.55,
-    s * 0.38,
-    s * 0.13,
-    -0.3,
-    0,
-    Math.PI * 2
-  );
-
-  ctx.fillStyle = "rgba(255,255,255,0.75)";
-  ctx.fill();
-
-  // Petit reflet secondaire
-  ctx.beginPath();
-
-  ctx.arc(
-    s * 0.35,
-    -s * 0.3,
-    s * 0.09,
-    0,
-    Math.PI * 2
-  );
-
-  ctx.fillStyle = "rgba(255,255,255,0.5)";
-  ctx.fill();
-
-  // Symbole du skin
-  const symbols = {
-    classic: "★",
-    neon: "✦",
-    shuriken: "✧",
-    dragon: "◆",
-    gold: "♛",
-    christmas: "❄"
-  };
-
-  const symbol = symbols[skin.id] || "★";
-
-  ctx.fillStyle = "#101525";
-
-  ctx.font =
-    "bold " + Math.max(10, s * 0.55) + "px Arial";
-
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-
-  ctx.fillText(
-    symbol,
-    0,
-    -s * 0.08
-  );
-
-  ctx.restore();
-
-}
-
-
-  if (skin.shape !== "snowflake") {
-    ctx.shadowBlur = 0;
     ctx.fillStyle = "#ffffff";
-
     ctx.beginPath();
-    ctx.arc(x, y, size * 0.25, 0, Math.PI * 2);
+    ctx.arc(0, 0, s * 0.2, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -946,16 +903,13 @@ function drawNoteShape(x, y, size, color, skin) {
 }
 
 /* =====================================================
-   DÉCOR
+   FOND ET DÉCOR
    ===================================================== */
 
 function drawBackground() {
   const skin = currentSkin();
 
-  const gradient = ctx.createLinearGradient(
-    0, 0, 0, H
-  );
-
+  const gradient = ctx.createLinearGradient(0, 0, 0, H);
   gradient.addColorStop(0, skin.bg1);
   gradient.addColorStop(1, skin.bg2);
 
@@ -964,14 +918,11 @@ function drawBackground() {
 
   ctx.save();
 
-  // Étoiles et lumières de fond
   for (let i = 0; i < 35; i++) {
     const x = (i * 137.7) % W;
     const y = (i * 79.3) % H;
 
-    ctx.globalAlpha =
-      0.12 + Math.sin(i * 2.1) * 0.06;
-
+    ctx.globalAlpha = 0.12;
     ctx.fillStyle = skin.accent;
 
     ctx.beginPath();
@@ -989,13 +940,12 @@ function drawBackground() {
 function drawChristmasBackground() {
   ctx.save();
 
-  ctx.fillStyle = "rgba(255,255,255,0.65)";
-
   const time = performance.now() / 1000;
+  ctx.fillStyle = "rgba(255,255,255,0.65)";
 
   for (let i = 0; i < 45; i++) {
     const x =
-      (i * 97.3 + Math.sin(time + i) * 12) % W;
+      (i * 97.3 + Math.sin(time + i) * 12 + W) % W;
 
     const y =
       (i * 53.7 + time * (12 + i % 6)) % H;
@@ -1013,44 +963,33 @@ function drawTrack() {
 
   ctx.save();
 
-  // Surface de la piste
   ctx.beginPath();
-
   ctx.moveTo(boundaryX(0, TOP_Y), TOP_Y);
   ctx.lineTo(boundaryX(4, TOP_Y), TOP_Y);
   ctx.lineTo(boundaryX(4, BOTTOM_Y), BOTTOM_Y);
   ctx.lineTo(boundaryX(0, BOTTOM_Y), BOTTOM_Y);
-
   ctx.closePath();
 
   ctx.fillStyle = "rgba(0,0,0,0.48)";
   ctx.fill();
 
-  // Colonnes
   for (let lane = 0; lane < 4; lane++) {
     ctx.beginPath();
-
     ctx.moveTo(boundaryX(lane, TOP_Y), TOP_Y);
     ctx.lineTo(boundaryX(lane + 1, TOP_Y), TOP_Y);
-    ctx.lineTo(
-      boundaryX(lane + 1, BOTTOM_Y),
-      BOTTOM_Y
-    );
+    ctx.lineTo(boundaryX(lane + 1, BOTTOM_Y), BOTTOM_Y);
     ctx.lineTo(boundaryX(lane, BOTTOM_Y), BOTTOM_Y);
-
     ctx.closePath();
 
     ctx.fillStyle = skin.colors[lane];
     ctx.globalAlpha = 0.055;
     ctx.fill();
-
-    ctx.globalAlpha = 1;
   }
 
-  // Séparations lumineuses
+  ctx.globalAlpha = 1;
+
   for (let i = 0; i <= 4; i++) {
     ctx.beginPath();
-
     ctx.moveTo(boundaryX(i, TOP_Y), TOP_Y);
     ctx.lineTo(boundaryX(i, BOTTOM_Y), BOTTOM_Y);
 
@@ -1062,9 +1001,7 @@ function drawTrack() {
 
   ctx.globalAlpha = 1;
 
-  // Ligne de frappe
   ctx.beginPath();
-
   ctx.moveTo(boundaryX(0, HIT_Y), HIT_Y);
   ctx.lineTo(boundaryX(4, HIT_Y), HIT_Y);
 
@@ -1076,7 +1013,6 @@ function drawTrack() {
 
   ctx.restore();
 
-  // Boutons de frappe
   for (let lane = 0; lane < 4; lane++) {
     const x = laneX(lane, HIT_Y + 35);
     const color = skin.colors[lane];
@@ -1086,27 +1022,19 @@ function drawTrack() {
     ctx.fillStyle = color;
     ctx.shadowColor = color;
     ctx.shadowBlur = laneFlash[lane] > 0 ? 30 : 10;
-
-    ctx.globalAlpha =
-      laneFlash[lane] > 0 ? 1 : 0.65;
+    ctx.globalAlpha = laneFlash[lane] > 0 ? 1 : 0.65;
 
     ctx.beginPath();
     ctx.arc(x, HIT_Y + 35, 24, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.globalAlpha = 1;
-
     ctx.fillStyle = "#061019";
     ctx.font = "bold 20px Arial";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
-    ctx.fillText(
-      KEY_LABELS[lane],
-      x,
-      HIT_Y + 35
-    );
-
+    ctx.fillText(KEY_LABELS[lane], x, HIT_Y + 35);
     ctx.restore();
   }
 }
@@ -1125,14 +1053,9 @@ function drawNotes() {
     }
 
     const progress = 1 - remaining / approach;
-
-    const y =
-      TOP_Y + progress * (HIT_Y - TOP_Y);
-
+    const y = TOP_Y + progress * (HIT_Y - TOP_Y);
     const x = laneX(note.lane, y);
-
-    const size =
-      10 + Math.max(0, progress) * 17;
+    const size = 10 + Math.max(0, progress) * 17;
 
     drawNoteShape(
       x,
@@ -1151,36 +1074,24 @@ function drawHUD() {
 
   ctx.textAlign = "left";
   ctx.fillStyle = "#ffffff";
-
   ctx.font = "bold 27px Arial";
-
   ctx.shadowColor = skin.accent;
   ctx.shadowBlur = 8;
 
   ctx.fillText(formatPoints(score), 18, 40);
 
   ctx.shadowBlur = 0;
-
   ctx.font = "14px Arial";
   ctx.fillStyle = "#d7d7ec";
 
-  ctx.fillText(
-    SONGS[selectedSong].name,
-    18,
-    65
-  );
+  ctx.fillText(SONGS[selectedSong].name, 18, 65);
 
   ctx.textAlign = "right";
 
   if (combo > 1) {
     ctx.font = "bold 23px Arial";
     ctx.fillStyle = skin.accent;
-
-    ctx.fillText(
-      combo + " COMBO",
-      W - 18,
-      40
-    );
+    ctx.fillText(combo + " COMBO", W - 18, 40);
   }
 
   if (feedbackTimer > 0) {
@@ -1188,40 +1099,27 @@ function drawHUD() {
     ctx.font = "bold 35px Arial";
 
     ctx.fillStyle =
-      feedback === "PERFECT!"
-        ? "#ffd700"
-        : feedback === "GOOD!"
-        ? "#39e75f"
-        : "#ff4d6d";
+      feedback === "PERFECT!" ? "#ffd700" :
+      feedback === "GOOD!" ? "#39e75f" :
+      feedback === "MISS" ? "#ff4d6d" :
+      "#ffffff";
 
     ctx.shadowColor = ctx.fillStyle;
     ctx.shadowBlur = 20;
-
     ctx.fillText(feedback, W / 2, 290);
   }
 
   ctx.restore();
 }
+
 /* =====================================================
-   ISIS - COURSE VERTICALE SUR LES COTES
+   ISIS - COURSE VERTICALE ET DANSE
    ===================================================== */
-
-// Isis court uniquement sur les côtés de la piste.
-// Elle ne traverse jamais les colonnes du jeu.
-
-const ISIS_SIZE = 38;
-const ISIS_SPEED = 115;
-
-let isisY = -50;
-let isisSide = "left";
-let isisTimer = 0;
 
 const isisImages = {};
 
 if (typeof window.isisSVG === "function") {
-
   ["run1", "run2"].forEach(name => {
-
     const image = new Image();
 
     image.src =
@@ -1229,66 +1127,86 @@ if (typeof window.isisSVG === "function") {
       encodeURIComponent(window.isisSVG(name));
 
     isisImages[name] = image;
-
   });
-
 }
+
+const cat = {
+  y: -40,
+  side: "left",
+  timer: 0,
+  mode: "run",
+  modeTimer: 5,
+  speed: 95
+};
 
 function drawIsis(dt) {
   if (!storage.get("isis", 0)) return;
 
-  if (!window._isisVertical) {
-    window._isisVertical = {
-      y: -50,
-      side: "left",
-      timer: 0,
-      speed: 95
-    };
-  }
-
-  const cat = window._isisVertical;
-
-  cat.timer += dt;
-
   const size = 30;
 
-  // Déplacement vertical uniquement
-  if (cat.side === "left") {
-    cat.y += cat.speed * dt;
+  cat.timer += dt;
+  cat.modeTimer -= dt;
 
-    if (cat.y > H + size) {
-      cat.side = "right";
-      cat.y = H + size;
-    }
-  } else {
-    cat.y -= cat.speed * dt;
-
-    if (cat.y < -size) {
-      cat.side = "left";
-      cat.y = -size;
+  // Alternance course / danse
+  if (cat.modeTimer <= 0) {
+    if (cat.mode === "run") {
+      cat.mode = "dance";
+      cat.modeTimer = 2 + Math.random() * 2;
+    } else {
+      cat.mode = "run";
+      cat.modeTimer = 5 + Math.random() * 6;
     }
   }
 
-  // Position sur les bords extérieurs
+  // Déplacement vertical uniquement
+  if (cat.mode === "run") {
+    if (cat.side === "left") {
+      cat.y += cat.speed * dt;
+
+      if (cat.y > H + size) {
+        cat.side = "right";
+        cat.y = H + size;
+      }
+    } else {
+      cat.y -= cat.speed * dt;
+
+      if (cat.y < -size) {
+        cat.side = "left";
+        cat.y = -size;
+      }
+    }
+  }
+
+  // Position horizontale fixe
   const x = cat.side === "left" ? 16 : W - 16;
 
-  const bounce = Math.sin(cat.timer * 15) * 1.5;
+  let bounce = 0;
+  let rotation = 0;
+  let scaleX = 1;
+  let scaleY = 1;
+
+  if (cat.mode === "run") {
+    bounce = Math.sin(cat.timer * 16) * 1.5;
+
+    rotation = cat.side === "left"
+      ? Math.PI / 2
+      : -Math.PI / 2;
+  } else {
+    bounce = -Math.abs(Math.sin(cat.timer * 9)) * 10;
+    rotation = Math.sin(cat.timer * 8) * 0.28;
+    scaleX = 1 + Math.sin(cat.timer * 9) * 0.08;
+    scaleY = 1 - Math.sin(cat.timer * 9) * 0.08;
+  }
 
   ctx.save();
 
   ctx.translate(x, cat.y + bounce);
+  ctx.rotate(rotation);
+  ctx.scale(scaleX, scaleY);
 
-  // Orientation de la course
-  ctx.rotate(
-    cat.side === "left"
-      ? Math.PI / 2
-      : -Math.PI / 2
-  );
-
-  const frame =
-    Math.floor(cat.timer * 8) % 2
-      ? "run1"
-      : "run2";
+  const frame = Math.floor(
+    cat.timer * (cat.mode === "dance" ? 10 : 8)
+  ) % 2 ? "run1" : "run2";
 
   const image = isisImages[frame];
 
@@ -1311,50 +1229,27 @@ function drawIsis(dt) {
     ctx.fillText("🐈", 0, 0);
   }
 
-  ctx.restore();
-}
+  // Notes de musique pendant la danse
+  if (cat.mode === "dance") {
+    ctx.save();
 
-  // Alternance des images de course
-  const frame =
-    Math.floor(isisTimer * 9) % 2
-      ? "run1"
-      : "run2";
-
-  const image = isisImages[frame];
-
-  if (
-    image &&
-    image.complete &&
-    image.naturalWidth > 0
-  ) {
-
-    ctx.drawImage(
-      image,
-      -ISIS_SIZE / 2,
-      -ISIS_SIZE / 2,
-      ISIS_SIZE,
-      ISIS_SIZE
-    );
-
-  } else {
-
-    // Image de secours
-    ctx.font = "34px Arial";
+    ctx.rotate(-rotation);
+    ctx.font = "16px Arial";
     ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
 
-    ctx.fillText(
-      "🐈",
-      0,
-      0
-    );
+    const float = Math.sin(cat.timer * 4) * 5;
 
+    ctx.fillStyle = "#ffd700";
+    ctx.fillText("♪", -18, -30 + float);
+
+    ctx.fillStyle = "#00eaff";
+    ctx.fillText("♫", 18, -38 - float);
+
+    ctx.restore();
   }
 
   ctx.restore();
-
 }
-
 
 /* =====================================================
    ÉCRANS
@@ -1395,7 +1290,6 @@ function updateMenu() {
 
   if (!next) {
     $("#menuBar").style.width = "100%";
-
     $("#menuNext").textContent =
       "🏆 Tous les skins permanents sont débloqués !";
   } else {
@@ -1413,18 +1307,11 @@ function updateMenu() {
       Math.min(100, progress * 100) + "%";
 
     $("#menuNext").textContent =
-      "Prochain skin : " +
-      next.name +
-      " (" +
-      formatPoints(next.threshold) +
-      " pts)";
+      "Prochain skin : " + next.name +
+      " (" + formatPoints(next.threshold) + " pts)";
   }
 
-  // Affiche également le défi de Noël
-  if (
-    christmasAvailable() &&
-    !christmasUnlocked()
-  ) {
+  if (christmasAvailable() && !christmasUnlocked()) {
     $("#menuNext").textContent +=
       " 🎄 Défi Noël : " +
       formatPoints(CHRISTMAS.requiredScore || 10000) +
@@ -1434,9 +1321,7 @@ function updateMenu() {
 
 function showMenu() {
   state = "menu";
-
   $("#pauseBtn").classList.add("hidden");
-
   updateMenu();
   showScreen("menu");
 }
@@ -1454,13 +1339,9 @@ function showSongs() {
     button.className = "btn";
 
     button.textContent =
-      "🎵 " +
-      song.name +
-      " | " +
-      song.level +
-      " | " +
-      song.bpm +
-      " BPM";
+      "🎵 " + song.name +
+      " | " + song.level +
+      " | " + song.bpm + " BPM";
 
     button.addEventListener("click", () => {
       selectedSong = index;
@@ -1482,15 +1363,13 @@ function showSkins() {
 
   SKINS.forEach(skin => {
     const unlocked = skinUnlocked(skin);
-
     const button = document.createElement("button");
 
     button.type = "button";
     button.className = "btn";
-
     button.style.borderColor = skin.accent;
 
-    let label = "";
+    let label;
 
     if (skin.id === "christmas") {
       if (unlocked) {
@@ -1544,28 +1423,22 @@ function startGame() {
   score = 0;
   combo = 0;
   maxCombo = 0;
-
   perfects = 0;
   goods = 0;
   misses = 0;
 
   songTime = 0;
   nextBeat = 0;
-
   feedback = "";
   feedbackTimer = 0;
 
   particles = [];
   laneFlash.fill(0);
 
-  christmasEligibleThisRun = christmasAvailable();
-
   startTime = audio.currentTime + 0.6;
-
   state = "playing";
 
   $("#pauseBtn").classList.remove("hidden");
-
   showScreen(null);
 }
 
@@ -1590,7 +1463,6 @@ function resumeGame() {
 
   state = "playing";
   lastFrame = performance.now();
-
   showScreen(null);
 }
 
@@ -1616,9 +1488,7 @@ function hitLane(lane) {
     if (note.hit || note.missed) continue;
     if (note.lane !== lane) continue;
 
-    const distance = Math.abs(
-      note.time - songTime
-    );
+    const distance = Math.abs(note.time - songTime);
 
     if (distance < bestDistance) {
       closest = note;
@@ -1652,31 +1522,20 @@ function hitLane(lane) {
 
   combo++;
   maxCombo = Math.max(maxCombo, combo);
-
   feedbackTimer = 0.45;
 
   const skin = currentSkin();
 
-  createParticles(
-    lane,
-    skin.colors[lane]
-  );
+  createParticles(lane, skin.colors[lane]);
+  playTone(closest.freq, 0.3, 0.12);
 
-  playTone(
-    closest.freq,
-    0.3,
-    0.12
-  );
-
-  // Défi Noël : score d'une seule partie
+  // Déblocage du skin Noël
   if (
-    christmasEligibleThisRun &&
     christmasAvailable() &&
     !christmasUnlocked() &&
     score >= Number(CHRISTMAS.requiredScore || 10000)
   ) {
     storage.set("christmasSkin", true);
-
     feedback = "🎄 NOËL !";
     feedbackTimer = 1.5;
   }
@@ -1695,7 +1554,6 @@ document.addEventListener("keydown", event => {
     } else if (state === "paused") {
       resumeGame();
     }
-
     return;
   }
 
@@ -1718,12 +1576,10 @@ canvas.addEventListener("pointerdown", event => {
   const rect = canvas.getBoundingClientRect();
 
   const x =
-    (event.clientX - rect.left) /
-    rect.width * W;
+    (event.clientX - rect.left) / rect.width * W;
 
   const y =
-    (event.clientY - rect.top) /
-    rect.height * H;
+    (event.clientY - rect.top) / rect.height * H;
 
   const width = trackWidth(y);
   const left = W / 2 - width / 2;
@@ -1743,11 +1599,9 @@ function finishGame() {
   if (state !== "playing") return;
 
   state = "result";
-
   stopAudio();
 
-  const totalNotes =
-    perfects + goods + misses;
+  const totalNotes = perfects + goods + misses;
 
   const accuracy = totalNotes
     ? ((perfects + goods * 0.6) / totalNotes) * 100
@@ -1762,7 +1616,6 @@ function finishGame() {
   const previousTotal = totalPoints;
 
   totalPoints += score;
-
   storage.set("total", totalPoints);
 
   const best = Number(storage.get("best", 0)) || 0;
@@ -1771,24 +1624,15 @@ function finishGame() {
     storage.set("best", score);
   }
 
-  $("#resSong").textContent =
-    SONGS[selectedSong].name;
-
+  $("#resSong").textContent = SONGS[selectedSong].name;
   $("#resGrade").textContent = grade;
-
-  $("#resScore").textContent =
-    formatPoints(score);
-
-  $("#resAcc").textContent =
-    accuracy.toFixed(1) + "%";
-
-  $("#resCombo").textContent =
-    maxCombo;
+  $("#resScore").textContent = formatPoints(score);
+  $("#resAcc").textContent = accuracy.toFixed(1) + "%";
+  $("#resCombo").textContent = maxCombo;
 
   $("#resDetail").textContent =
     perfects + " / " + goods + " / " + misses;
 
-  // Déblocages permanents
   const unlocked = SKINS.slice(0, 5).filter(
     skin =>
       previousTotal < skin.threshold &&
@@ -1797,26 +1641,23 @@ function finishGame() {
 
   const unlockBox = $("#resUnlock");
 
-  const unlockMessages = unlocked.map(
+  const messages = unlocked.map(
     skin => "🎉 " + skin.name + " débloqué !"
   );
 
-  // Vérifie également le skin Noël
   if (christmasUnlocked()) {
-    unlockMessages.push(
+    messages.push(
       "🎄 Christmas Hero est dans ta collection !"
     );
   }
 
-  if (unlockMessages.length) {
+  if (messages.length) {
     unlockBox.classList.remove("hidden");
-    unlockBox.textContent =
-      unlockMessages.join(" ");
+    unlockBox.textContent = messages.join(" ");
   } else {
     unlockBox.classList.add("hidden");
   }
 
-  // Secret
   const secretBox = $("#resSecret");
   const secretPoints = CFG.secretPoints || 300000;
 
@@ -1826,7 +1667,6 @@ function finishGame() {
 
   if (storage.get("secret", false)) {
     secretBox.classList.remove("hidden");
-
     secretBox.textContent =
       "🐈 SECRET DÉBLOQUÉ ! " +
       (CFG.secretText || "Un mystère t'attend...");
@@ -1836,8 +1676,7 @@ function finishGame() {
 
   $("#resNext").textContent =
     "Total cumulé : " +
-    formatPoints(totalPoints) +
-    " points";
+    formatPoints(totalPoints) + " points";
 
   $("#pauseBtn").classList.add("hidden");
 
@@ -1943,60 +1782,21 @@ function gameLoop(timestamp) {
    BOUTONS
    ===================================================== */
 
-$("#btnPlay").addEventListener(
-  "click",
-  showSongs
-);
+$("#btnPlay").addEventListener("click", showSongs);
+$("#btnSkins").addEventListener("click", showSkins);
 
-$("#btnSkins").addEventListener(
-  "click",
-  showSkins
-);
+$("#btnSongsBack").addEventListener("click", showMenu);
+$("#btnSkinsBack").addEventListener("click", showMenu);
 
-$("#btnSongsBack").addEventListener(
-  "click",
-  showMenu
-);
+$("#pauseBtn").addEventListener("click", pauseGame);
+$("#btnResume").addEventListener("click", resumeGame);
+$("#btnQuit").addEventListener("click", quitGame);
 
-$("#btnSkinsBack").addEventListener(
-  "click",
-  showMenu
-);
+$("#btnAgain").addEventListener("click", startGame);
 
-$("#pauseBtn").addEventListener(
-  "click",
-  pauseGame
-);
-
-$("#btnResume").addEventListener(
-  "click",
-  resumeGame
-);
-
-$("#btnQuit").addEventListener(
-  "click",
-  quitGame
-);
-
-$("#btnAgain").addEventListener(
-  "click",
-  startGame
-);
-
-$("#btnSongs2").addEventListener(
-  "click",
-  showSongs
-);
-
-$("#btnSkins2").addEventListener(
-  "click",
-  showSkins
-);
-
-$("#btnMenu").addEventListener(
-  "click",
-  showMenu
-);
+$("#btnSongs2").addEventListener("click", showSongs);
+$("#btnSkins2").addEventListener("click", showSkins);
+$("#btnMenu").addEventListener("click", showMenu);
 
 /* =====================================================
    INITIALISATION
