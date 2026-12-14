@@ -1065,19 +1065,26 @@ function drawHUD() {
 
   ctx.restore();
 }
-
 /* =====================================================
-   ISIS
+   ISIS - COURSE VERTICALE SUR LES COTES
    ===================================================== */
 
-let isisX = -70;
-let isisDirection = 1;
+// Isis court uniquement sur les côtés de la piste.
+// Elle ne traverse jamais les colonnes du jeu.
+
+const ISIS_SIZE = 38;
+const ISIS_SPEED = 115;
+
+let isisY = -50;
+let isisSide = "left";
 let isisTimer = 0;
 
 const isisImages = {};
 
 if (typeof window.isisSVG === "function") {
+
   ["run1", "run2"].forEach(name => {
+
     const image = new Image();
 
     image.src =
@@ -1085,37 +1092,71 @@ if (typeof window.isisSVG === "function") {
       encodeURIComponent(window.isisSVG(name));
 
     isisImages[name] = image;
+
   });
+
 }
 
 function drawIsis(dt) {
-  if (!storage.get("isis", 0)) return;
 
+  if (!storage.get("isis", 0)) {
+    return;
+  }
+
+  // Animation de course
   isisTimer += dt;
 
-  isisX += isisDirection * dt * 110;
+  // Isis descend à gauche et remonte à droite
+  if (isisSide === "left") {
 
-  if (isisX > W + 50) {
-    isisDirection = -1;
+    isisY += ISIS_SPEED * dt;
+
+    if (isisY > H + ISIS_SIZE) {
+      isisSide = "right";
+      isisY = H + ISIS_SIZE;
+    }
+
+  } else {
+
+    isisY -= ISIS_SPEED * dt;
+
+    if (isisY < -ISIS_SIZE) {
+      isisSide = "left";
+      isisY = -ISIS_SIZE;
+    }
+
   }
 
-  if (isisX < -50) {
-    isisDirection = 1;
-  }
+  // Position horizontale fixe sur les côtés
+  const x = isisSide === "left"
+    ? 19
+    : W - 19;
 
-  const y =
-    510 + Math.sin(isisTimer * 6) * 8;
+  // Petit rebond pour donner l'impression de courir
+  const bounce =
+    Math.sin(isisTimer * 16) * 2;
 
   ctx.save();
 
-  ctx.translate(isisX, y);
+  ctx.translate(
+    x,
+    isisY + bounce
+  );
 
-  if (isisDirection < 0) {
-    ctx.scale(-1, 1);
+  // Orientation selon le côté
+  if (isisSide === "left") {
+
+    ctx.rotate(Math.PI / 2);
+
+  } else {
+
+    ctx.rotate(-Math.PI / 2);
+
   }
 
+  // Alternance des images de course
   const frame =
-    Math.floor(isisTimer * 8) % 2
+    Math.floor(isisTimer * 9) % 2
       ? "run1"
       : "run2";
 
@@ -1126,15 +1167,34 @@ function drawIsis(dt) {
     image.complete &&
     image.naturalWidth > 0
   ) {
-    ctx.drawImage(image, -35, -65, 70, 70);
+
+    ctx.drawImage(
+      image,
+      -ISIS_SIZE / 2,
+      -ISIS_SIZE / 2,
+      ISIS_SIZE,
+      ISIS_SIZE
+    );
+
   } else {
-    ctx.font = "45px Arial";
+
+    // Image de secours
+    ctx.font = "34px Arial";
     ctx.textAlign = "center";
-    ctx.fillText("🐈", 0, 0);
+    ctx.textBaseline = "middle";
+
+    ctx.fillText(
+      "🐈",
+      0,
+      0
+    );
+
   }
 
   ctx.restore();
+
 }
+
 
 /* =====================================================
    ÉCRANS
