@@ -37,7 +37,7 @@ window.CONFIG = {
     {
       title: "Premier cadeau",
       date: "2026",
-      desc: "Revoir la lettre de Noël 2026",
+      desc: "Remplace ce texte par un souvenir ou un lien vers un ancien mini-site.",
       url: ""            // ex: "https://tonpseudo.github.io/ancien-site/" (laisse vide si pas de lien)
     }
   ]
