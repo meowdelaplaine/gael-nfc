@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accueil</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="page">
+  <p class="tag">// ACCÈS AUTORISÉ</p>
+  <h1>Salut <em id="who">toi</em> 👋</h1>
+  <p class="lead">Choisis ta destination.</p>
+
+  <a class="big-btn" href="game.html">
+    <span class="ico">🎸</span>
+    <span><b>Le Jeu</b><small>Hero Game · débloque des skins</small></span>
+  </a>
+
+  <a class="big-btn xmas" href="noel.html">
+    <span class="ico">🎄</span>
+    <span><b>Noël 2026</b><small id="noelHint">Une surprise t'attend</small></span>
+  </a>
+
+  <a class="big-btn arch" href="archive.html">
+    <span class="ico">📦</span>
+    <span><b>Archive</b><small>Les anciens cadeaux et souvenirs</small></span>
+  </a>
+
+  <p class="foot" id="foot"></p>
+</main>
+
+<script src="config.js"></script>
+<script>
+(function(){
+  var C = window.CONFIG || {};
+  document.getElementById('who').textContent = C.friendName || 'toi';
+
+  // Progression du jeu (lecture seule)
+  var total = 0;
+  try { total = JSON.parse(localStorage.getItem('heroGame:total')) || 0; } catch(e){}
+  var th = C.skinThresholds || [0];
+  var unlocked = th.filter(function(t){ return t <= total; }).length;
+  document.getElementById('foot').textContent =
+    '⭐ ' + total.toLocaleString('fr-FR') + ' pts · skins débloqués : ' + unlocked + '/' + th.length;
+
+  // Indice sur Noël
+  var d = new Date(C.noelUnlock || '2026-12-25T00:00:00') - Date.now();
+  if (d <= 0) document.getElementById('noelHint').textContent = "C'est ouvert ! 🎁";
+  else document.getElementById('noelHint').textContent = 'Ouverture dans ' + Math.ceil(d / 86400000) + ' jour(s)';
+})();
+</script>
+</body>
+</html>
