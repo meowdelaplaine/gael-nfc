@@ -1,27 +1,19 @@
 (() => {
-
 "use strict";
 
 /* =====================================================
-   HERO GAME
-   Jeu de rythme
+   HERO GAME - ARCADE EDITION
    ===================================================== */
 
-
-/* =====================================
-   CONFIGURATION
-   ===================================== */
-
 const CFG = window.CONFIG || {};
-
-const $ = selector =>
-  document.querySelector(selector);
+const $ = s => document.querySelector(s);
 
 const W = 400;
 const H = 720;
 
-const TOP_Y = 90;
-const HIT_Y = 600;
+const TOP_Y = 105;
+const HIT_Y = 590;
+const BOTTOM_Y = 710;
 
 const PERFECT_WINDOW = 0.07;
 const GOOD_WINDOW = 0.15;
@@ -33,38 +25,32 @@ const KEYS = {
   k: 3
 };
 
-const KEY_LABELS = [
-  "D", "F", "J", "K"
-];
+const KEY_LABELS = ["D", "F", "J", "K"];
 
-const COLORS = [
+const DEFAULT_COLORS = [
   "#39e75f",
   "#ff4d6d",
   "#ffd447",
   "#3b91ff"
 ];
 
-function clamp(value, min, max) {
-  const number = Number(value);
+const clamp = (value, min, max) => {
+  const n = Number(value);
+  return Number.isFinite(n)
+    ? Math.max(min, Math.min(max, n))
+    : min;
+};
 
-  if (!Number.isFinite(number)) {
-    return min;
-  }
+const formatPoints = n =>
+  Math.round(n).toLocaleString("fr-FR");
 
-  return Math.max(min, Math.min(max, number));
-}
-
-
-/* =====================================
-   SAUVEGARDE
-   ===================================== */
+/* =====================================================
+   STORAGE
+   ===================================================== */
 
 const storage = {
-
   get(key, fallback) {
-
     try {
-
       const value = localStorage.getItem(
         "heroGame:" + key
       );
@@ -72,149 +58,166 @@ const storage = {
       return value === null
         ? fallback
         : JSON.parse(value);
-
-    } catch (error) {
-
+    } catch {
       return fallback;
-
     }
-
   },
 
   set(key, value) {
-
     try {
-
       localStorage.setItem(
         "heroGame:" + key,
         JSON.stringify(value)
       );
+    } catch {}
+  },
 
-    } catch (error) {}
-
+  remove(key) {
+    try {
+      localStorage.removeItem("heroGame:" + key);
+    } catch {}
   }
-
 };
 
-
-/* =====================================
-   OPTIONS DE TEST
-   ===================================== */
-
-const params = new URLSearchParams(
-  window.location.search
-);
-
-if (params.get("reset") === "1") {
-
-  [
-    "total",
-    "best",
-    "skin",
-    "song",
-    "secret",
-    "isis"
-  ].forEach(key => {
-
-    try {
-
-      localStorage.removeItem(
-        "heroGame:" + key
-      );
-
-    } catch (error) {}
-
-  });
-
-}
-
-if (params.get("unlock") === "all") {
-
-  storage.set(
-    "total",
-    Math.max(storage.get("total", 0), 50000)
-  );
-
-}
-
-if (params.get("unlock") === "secret") {
-
-  storage.set(
-    "total",
-    Math.max(
-      storage.get("total", 0),
-      CFG.secretPoints || 80000
-    )
-  );
-
-}
-
-if (params.get("isis") === "1") {
-
-  storage.set("isis", 1);
-
-}
-
-if (params.get("isis") === "0") {
-
-  storage.set("isis", 0);
-
-}
-
-
-/* =====================================
+/* =====================================================
    SKINS
-   ===================================== */
+   ===================================================== */
 
 const SKINS = [
-
   {
     id: "classic",
-    name: "Classique",
-    color: "#b78cff",
-    shape: "circle"
+    name: "Classique Rock",
+    desc: "Le véritable esprit arcade.",
+    shape: "circle",
+    bg1: "#190b30",
+    bg2: "#04040d",
+    colors: [
+      "#39e75f",
+      "#ff4d6d",
+      "#ffd447",
+      "#3b91ff"
+    ],
+    accent: "#b78cff"
   },
 
   {
     id: "neon",
-    name: "Vert Néon",
-    color: "#a4ff00",
-    shape: "circle"
+    name: "Cyber Genji",
+    desc: "La voie du cyber-ninja.",
+    shape: "hex",
+    bg1: "#092e1b",
+    bg2: "#010b08",
+    colors: [
+      "#b6ff00",
+      "#00ffa3",
+      "#00eaff",
+      "#8aff45"
+    ],
+    accent: "#9dff00"
   },
 
   {
     id: "shuriken",
-    name: "Shuriken",
-    color: "#00eaff",
-    shape: "star"
+    name: "Shuriken Master",
+    desc: "Chaque note devient une arme.",
+    shape: "star",
+    bg1: "#082b3d",
+    bg2: "#020711",
+    colors: [
+      "#00eaff",
+      "#00ffc8",
+      "#a5f7ff",
+      "#65ff9c"
+    ],
+    accent: "#00eaff"
   },
 
   {
     id: "dragon",
     name: "Dragon Blade",
-    color: "#00ffae",
-    shape: "diamond"
+    desc: "Libère le pouvoir du dragon.",
+    shape: "diamond",
+    bg1: "#053a2b",
+    bg2: "#010d0c",
+    colors: [
+      "#00ff99",
+      "#37ff54",
+      "#00eaff",
+      "#c2ff00"
+    ],
+    accent: "#00ffae"
   },
 
   {
     id: "gold",
     name: "Légende Dorée",
-    color: "#ffd700",
-    shape: "star"
-  }
+    desc: "Réservé aux véritables légendes.",
+    shape: "star",
+    bg1: "#4b2d05",
+    bg2: "#110900",
+    colors: [
+      "#ffd700",
+      "#ffae00",
+      "#fff0a3",
+      "#ff7b00"
+    ],
+    accent: "#ffd700"
+  },
 
+  {
+    id: "christmas",
+    name: "Christmas Hero",
+    desc: "Le skin événementiel de Noël.",
+    shape: "snowflake",
+    bg1: "#123b4b",
+    bg2: "#061321",
+    colors: [
+      "#ff4242",
+      "#ffffff",
+      "#43e888",
+      "#83ddff"
+    ],
+    accent: "#ffffff"
+  }
 ];
 
 const THRESHOLDS =
   CFG.skinThresholds ||
-  [0, 3000, 12000, 25000, 50000];
+  [0, 15000, 45000, 100000, 200000];
 
 SKINS.forEach((skin, index) => {
-
-  skin.threshold =
-    THRESHOLDS[index] ?? index * 10000;
-
+  skin.threshold = index < 5
+    ? Number(THRESHOLDS[index] ?? index * 50000)
+    : null;
 });
+
+const CHRISTMAS = CFG.christmas || {
+  enabled: true,
+  requiredScore: 10000,
+  deadline: "2026-12-31T23:59:59"
+};
+
+const christmasDeadline = new Date(
+  CHRISTMAS.deadline || "2026-12-31T23:59:59"
+).getTime();
+
+function christmasAvailable() {
+  return CHRISTMAS.enabled !== false &&
+    Number.isFinite(christmasDeadline) &&
+    Date.now() <= christmasDeadline;
+}
+
+function christmasUnlocked() {
+  return storage.get("christmasSkin", false) === true;
+}
+
+function skinUnlocked(skin) {
+  if (skin.id === "christmas") {
+    return christmasUnlocked();
+  }
+
+  return totalPoints >= skin.threshold;
+}
 
 let totalPoints =
   Number(storage.get("total", 0)) || 0;
@@ -223,125 +226,132 @@ let selectedSkin =
   storage.get("skin", "classic");
 
 function currentSkin() {
+  const skin = SKINS.find(s => s.id === selectedSkin);
 
-  const skin =
-    SKINS.find(s => s.id === selectedSkin) ||
-    SKINS[0];
-
-  if (totalPoints < skin.threshold) {
-    return SKINS[0];
-  }
-
-  return skin;
-
+  return skin && skinUnlocked(skin)
+    ? skin
+    : SKINS[0];
 }
 
-
-/* =====================================
+/* =====================================================
    MORCEAUX
-   ===================================== */
+   ===================================================== */
 
 const DEFAULT_SONGS = [
-
   {
     name: "Morceau 1",
     bpm: 100,
     level: "Facile",
     approach: 1.7
   },
-
   {
     name: "Morceau 2",
     bpm: 120,
     level: "Normal",
     approach: 1.6
   },
-
   {
     name: "Morceau 3",
     bpm: 140,
     level: "Difficile",
     approach: 1.5
   }
-
 ];
 
-const SONGS = DEFAULT_SONGS.map(
-  (song, index) => {
+const SONGS = DEFAULT_SONGS.map((song, i) => {
+  const custom = CFG.songs?.[i] || {};
 
-    const custom =
-      CFG.songs?.[index] || {};
-
-    return {
-
-      ...song,
-      ...custom,
-
-      bpm: clamp(
-        custom.bpm ?? song.bpm,
-        70,
-        180
-      ),
-
-      approach: clamp(
-        custom.approach ?? song.approach,
-        1,
-        3
-      )
-
-    };
-
-  }
-);
+  return {
+    ...song,
+    ...custom,
+    bpm: clamp(custom.bpm ?? song.bpm, 70, 180),
+    approach: clamp(
+      custom.approach ?? song.approach,
+      1,
+      3
+    )
+  };
+});
 
 const CHORDS = [
-
   [
     [220, 261.63, 329.63, 440],
     [174.61, 220, 261.63, 349.23],
     [261.63, 329.63, 392, 523.25],
     [196, 246.94, 293.66, 392]
   ],
-
   [
     [164.81, 196, 246.94, 329.63],
     [261.63, 329.63, 392, 523.25],
     [196, 246.94, 293.66, 392],
     [293.66, 369.99, 440, 587.33]
   ],
-
   [
     [293.66, 349.23, 440, 587.33],
     [233.08, 293.66, 349.23, 466.16],
     [174.61, 220, 261.63, 349.23],
     [261.63, 329.63, 392, 523.25]
   ]
-
 ];
 
-let selectedSong = clamp(
+let selectedSong = Math.floor(clamp(
   storage.get("song", 0),
   0,
   SONGS.length - 1
-);
+));
 
+/* =====================================================
+   OPTIONS DE TEST
+   ===================================================== */
 
-/* =====================================
+const params = new URLSearchParams(location.search);
+
+if (params.get("reset") === "1") {
+  [
+    "total",
+    "best",
+    "skin",
+    "song",
+    "secret",
+    "isis",
+    "christmasSkin"
+  ].forEach(key => storage.remove(key));
+
+  totalPoints = 0;
+  selectedSkin = "classic";
+  selectedSong = 0;
+}
+
+if (params.get("unlock") === "all") {
+  totalPoints = Math.max(totalPoints, 200000);
+  storage.set("total", totalPoints);
+}
+
+if (params.get("unlock") === "christmas") {
+  storage.set("christmasSkin", true);
+}
+
+if (params.get("isis") === "1") {
+  storage.set("isis", 1);
+}
+
+if (params.get("isis") === "0") {
+  storage.set("isis", 0);
+}
+
+/* =====================================================
    CANVAS
-   ===================================== */
+   ===================================================== */
 
 const canvas = $("#c");
 const ctx = canvas.getContext("2d");
-
 const stage = $("#stage");
 
 canvas.width = W * 2;
 canvas.height = H * 2;
-
 ctx.scale(2, 2);
 
 function fit() {
-
   const wrap = $("#wrap");
 
   const scale = Math.min(
@@ -359,73 +369,55 @@ function fit() {
     "--s",
     scale.toFixed(3)
   );
-
 }
 
 window.addEventListener("resize", fit);
-
 fit();
 
-
-/* =====================================
+/* =====================================================
    AUDIO
-   ===================================== */
+   ===================================================== */
 
 let audio = null;
+let startTime = 0;
+
+function stopAudio() {
+  if (audio) {
+    const old = audio;
+    audio = null;
+    old.close().catch(() => {});
+  }
+}
 
 function initAudio() {
-
   const AudioClass =
     window.AudioContext ||
     window.webkitAudioContext;
 
-  if (!AudioClass) {
-    return false;
-  }
+  if (!AudioClass) return false;
 
   stopAudio();
 
   audio = new AudioClass();
-
   audio.resume().catch(() => {});
 
   return true;
-
-}
-
-function stopAudio() {
-
-  if (audio) {
-
-    audio.close().catch(() => {});
-
-    audio = null;
-
-  }
-
 }
 
 function playTone(
   frequency,
   duration = 0.2,
-  volume = 0.15
+  volume = 0.12
 ) {
-
-  if (!audio) return;
-
-  if (audio.state !== "running") return;
+  if (!audio || audio.state !== "running") return;
 
   const now = audio.currentTime;
 
-  const oscillator =
-    audio.createOscillator();
+  const osc = audio.createOscillator();
+  const gain = audio.createGain();
 
-  const gain =
-    audio.createGain();
-
-  oscillator.type = "sawtooth";
-
-  oscillator.frequency.value = frequency;
+  osc.type = "sawtooth";
+  osc.frequency.value = frequency;
 
   gain.gain.setValueAtTime(
     Math.max(0.001, volume),
@@ -437,100 +429,58 @@ function playTone(
     now + duration
   );
 
-  oscillator.connect(gain);
-
+  osc.connect(gain);
   gain.connect(audio.destination);
 
-  oscillator.start(now);
-
-  oscillator.stop(now + duration);
-
+  osc.start(now);
+  osc.stop(now + duration);
 }
 
 function playKick() {
-
-  if (!audio) return;
-
-  if (audio.state !== "running") return;
+  if (!audio || audio.state !== "running") return;
 
   const now = audio.currentTime;
+  const osc = audio.createOscillator();
+  const gain = audio.createGain();
 
-  const oscillator =
-    audio.createOscillator();
-
-  const gain =
-    audio.createGain();
-
-  oscillator.frequency.setValueAtTime(
-    150,
-    now
-  );
-
-  oscillator.frequency.exponentialRampToValueAtTime(
+  osc.frequency.setValueAtTime(150, now);
+  osc.frequency.exponentialRampToValueAtTime(
     45,
     now + 0.12
   );
 
-  gain.gain.setValueAtTime(
-    0.35,
-    now
-  );
-
+  gain.gain.setValueAtTime(0.35, now);
   gain.gain.exponentialRampToValueAtTime(
     0.001,
     now + 0.2
   );
 
-  oscillator.connect(gain);
-
+  osc.connect(gain);
   gain.connect(audio.destination);
 
-  oscillator.start(now);
-
-  oscillator.stop(now + 0.2);
-
-}
-
-function playSnare() {
-
-  playTone(180, 0.08, 0.08);
-
-  playTone(110, 0.04, 0.05);
-
+  osc.start(now);
+  osc.stop(now + 0.2);
 }
 
 function playBeat(beat) {
-
   if (beat % 2 === 0) {
-
     playKick();
-
   } else {
-
-    playSnare();
-
+    playTone(180, 0.07, 0.07);
   }
 
-  const chord =
-    CHORDS[selectedSong][
-      Math.floor(beat / 4) % 4
-    ];
+  const chord = CHORDS[selectedSong][
+    Math.floor(beat / 4) % 4
+  ];
 
-  playTone(
-    chord[0] / 2,
-    0.16,
-    0.045
-  );
-
+  playTone(chord[0] / 2, 0.15, 0.035);
 }
 
-
-/* =====================================
+/* =====================================================
    ÉTAT DU JEU
-   ===================================== */
+   ===================================================== */
 
 let state = "menu";
-
 let notes = [];
 
 let score = 0;
@@ -543,7 +493,6 @@ let misses = 0;
 
 let songTime = 0;
 let songDuration = 0;
-
 let beatDuration = 0.5;
 let nextBeat = 0;
 
@@ -552,43 +501,37 @@ let lastFrame = 0;
 let feedback = "";
 let feedbackTimer = 0;
 
+let particles = [];
+
 const laneFlash = [0, 0, 0, 0];
 
+let christmasEligibleThisRun = false;
 
-/* =====================================
+/* =====================================================
    GÉNÉRATION DES NOTES
-   ===================================== */
+   ===================================================== */
 
 function randomGenerator(seed) {
-
   return function() {
-
     seed |= 0;
-
-    seed =
-      seed + 0x6D2B79F5 | 0;
+    seed = seed + 0x6D2B79F5 | 0;
 
     let t = Math.imul(
       seed ^ seed >>> 15,
       1 | seed
     );
 
-    t =
-      t + Math.imul(
-        t ^ t >>> 7,
-        61 | t
-      ) ^ t;
+    t = t + Math.imul(
+      t ^ t >>> 7,
+      61 | t
+    ) ^ t;
 
-    return (
-      (t ^ t >>> 14) >>> 0
-    ) / 4294967296;
-
+    return ((t ^ t >>> 14) >>> 0) /
+      4294967296;
   };
-
 }
 
 function generateNotes() {
-
   const song = SONGS[selectedSong];
 
   beatDuration = 60 / song.bpm;
@@ -598,64 +541,42 @@ function generateNotes() {
   );
 
   const generated = [];
-
   const difficulty = selectedSong + 1;
 
   const totalBars = 30;
   const introBars = 2;
 
-  for (
-    let bar = 0;
-    bar < totalBars;
-    bar++
-  ) {
-
+  for (let bar = 0; bar < totalBars; bar++) {
     let beats;
 
     if (difficulty === 1) {
-
       beats = [0, 1, 2, 3];
-
     } else if (difficulty === 2) {
-
-      beats = [
-        0, 0.5, 1, 2, 2.5, 3
-      ];
-
+      beats = [0, 0.5, 1, 2, 2.5, 3];
     } else {
-
       beats = [
         0, 0.5, 1, 1.5,
         2, 2.5, 3, 3.5
       ];
-
     }
 
     for (const beat of beats) {
+      if (random() < 0.12) continue;
 
-      if (random() < 0.12) {
-        continue;
-      }
-
-      const lane =
-        Math.floor(random() * 4);
+      const lane = Math.floor(random() * 4);
 
       const time =
-        (introBars + bar) *
-        4 * beatDuration +
+        (introBars + bar) * 4 * beatDuration +
         beat * beatDuration;
 
-      const chord =
-        CHORDS[selectedSong][bar % 4];
+      const chord = CHORDS[selectedSong][bar % 4];
 
       generated.push({
-
         time,
         lane,
         freq: chord[lane],
         hit: false,
         missed: false
-
       });
 
       if (
@@ -663,175 +584,653 @@ function generateNotes() {
         beat === 0 &&
         random() > 0.5
       ) {
-
-        const secondLane =
-          (lane + 2) % 4;
+        const secondLane = (lane + 2) % 4;
 
         generated.push({
-
           time,
           lane: secondLane,
           freq: chord[secondLane],
           hit: false,
           missed: false
-
         });
-
       }
-
     }
-
   }
 
-  generated.sort(
-    (a, b) => a.time - b.time
-  );
+  generated.sort((a, b) => a.time - b.time);
 
   songDuration =
     (totalBars + introBars + 2) *
     4 * beatDuration;
 
   return generated;
-
 }
 
+/* =====================================================
+   GÉOMÉTRIE
+   ===================================================== */
 
-/* =====================================
+function trackWidth(y) {
+  const progress = clamp(
+    (y - TOP_Y) / (BOTTOM_Y - TOP_Y),
+    0,
+    1
+  );
+
+  return 140 + progress * 250;
+}
+
+function laneX(lane, y) {
+  const width = trackWidth(y);
+  const left = W / 2 - width / 2;
+
+  return left + width * (lane + 0.5) / 4;
+}
+
+function boundaryX(boundary, y) {
+  const width = trackWidth(y);
+  const left = W / 2 - width / 2;
+
+  return left + width * boundary / 4;
+}
+
+/* =====================================================
+   PARTICULES
+   ===================================================== */
+
+function createParticles(lane, color) {
+  const x = laneX(lane, HIT_Y);
+
+  for (let i = 0; i < 15; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 70 + Math.random() * 180;
+
+    particles.push({
+      x,
+      y: HIT_Y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      life: 0.45,
+      maxLife: 0.45,
+      size: 2 + Math.random() * 5,
+      color
+    });
+  }
+}
+
+function updateParticles(dt) {
+  for (const p of particles) {
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vy += 180 * dt;
+    p.life -= dt;
+  }
+
+  particles = particles.filter(p => p.life > 0);
+}
+
+function drawParticles() {
+  ctx.save();
+
+  for (const p of particles) {
+    ctx.globalAlpha = p.life / p.maxLife;
+    ctx.fillStyle = p.color;
+    ctx.shadowColor = p.color;
+    ctx.shadowBlur = 12;
+
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+/* =====================================================
+   FORMES DES NOTES
+   ===================================================== */
+
+function polygon(x, y, radius, sides, rotation = 0) {
+  ctx.beginPath();
+
+  for (let i = 0; i < sides; i++) {
+    const angle =
+      rotation + i * Math.PI * 2 / sides;
+
+    const px = x + Math.cos(angle) * radius;
+    const py = y + Math.sin(angle) * radius;
+
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+
+  ctx.closePath();
+}
+
+function star(x, y, outer, inner, points = 5) {
+  ctx.beginPath();
+
+  for (let i = 0; i < points * 2; i++) {
+    const radius = i % 2 === 0 ? outer : inner;
+
+    const angle =
+      -Math.PI / 2 +
+      i * Math.PI / points;
+
+    const px = x + Math.cos(angle) * radius;
+    const py = y + Math.sin(angle) * radius;
+
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+
+  ctx.closePath();
+}
+
+function drawSnowflake(x, y, radius) {
+  ctx.beginPath();
+
+  for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3;
+
+    const dx = Math.cos(a);
+    const dy = Math.sin(a);
+
+    ctx.moveTo(x, y);
+    ctx.lineTo(
+      x + dx * radius,
+      y + dy * radius
+    );
+
+    for (const sign of [-1, 1]) {
+      const bx = x + dx * radius * 0.65;
+      const by = y + dy * radius * 0.65;
+
+      const branchAngle =
+        a + Math.PI + sign * Math.PI / 4;
+
+      ctx.moveTo(bx, by);
+      ctx.lineTo(
+        bx + Math.cos(branchAngle) * radius * 0.3,
+        by + Math.sin(branchAngle) * radius * 0.3
+      );
+    }
+  }
+
+  ctx.stroke();
+}
+
+function drawNoteShape(x, y, size, color, skin) {
+  ctx.save();
+
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 4;
+
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 18;
+
+  switch (skin.shape) {
+    case "hex":
+      polygon(x, y, size, 6, Math.PI / 6);
+      ctx.fill();
+      break;
+
+    case "star":
+      star(x, y, size, size * 0.45, 5);
+      ctx.fill();
+      break;
+
+    case "diamond":
+      polygon(x, y, size, 4, Math.PI / 4);
+      ctx.fill();
+      break;
+
+    case "snowflake":
+      drawSnowflake(x, y, size);
+      break;
+
+    default:
+      ctx.beginPath();
+      ctx.arc(x, y, size, 0, Math.PI * 2);
+      ctx.fill();
+  }
+
+  if (skin.shape !== "snowflake") {
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#ffffff";
+
+    ctx.beginPath();
+    ctx.arc(x, y, size * 0.25, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+/* =====================================================
+   DÉCOR
+   ===================================================== */
+
+function drawBackground() {
+  const skin = currentSkin();
+
+  const gradient = ctx.createLinearGradient(
+    0, 0, 0, H
+  );
+
+  gradient.addColorStop(0, skin.bg1);
+  gradient.addColorStop(1, skin.bg2);
+
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.save();
+
+  // Étoiles et lumières de fond
+  for (let i = 0; i < 35; i++) {
+    const x = (i * 137.7) % W;
+    const y = (i * 79.3) % H;
+
+    ctx.globalAlpha =
+      0.12 + Math.sin(i * 2.1) * 0.06;
+
+    ctx.fillStyle = skin.accent;
+
+    ctx.beginPath();
+    ctx.arc(x, y, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+
+  if (skin.id === "christmas") {
+    drawChristmasBackground();
+  }
+}
+
+function drawChristmasBackground() {
+  ctx.save();
+
+  ctx.fillStyle = "rgba(255,255,255,0.65)";
+
+  const time = performance.now() / 1000;
+
+  for (let i = 0; i < 45; i++) {
+    const x =
+      (i * 97.3 + Math.sin(time + i) * 12) % W;
+
+    const y =
+      (i * 53.7 + time * (12 + i % 6)) % H;
+
+    ctx.beginPath();
+    ctx.arc(x, y, 1.5 + i % 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function drawTrack() {
+  const skin = currentSkin();
+
+  ctx.save();
+
+  // Surface de la piste
+  ctx.beginPath();
+
+  ctx.moveTo(boundaryX(0, TOP_Y), TOP_Y);
+  ctx.lineTo(boundaryX(4, TOP_Y), TOP_Y);
+  ctx.lineTo(boundaryX(4, BOTTOM_Y), BOTTOM_Y);
+  ctx.lineTo(boundaryX(0, BOTTOM_Y), BOTTOM_Y);
+
+  ctx.closePath();
+
+  ctx.fillStyle = "rgba(0,0,0,0.48)";
+  ctx.fill();
+
+  // Colonnes
+  for (let lane = 0; lane < 4; lane++) {
+    ctx.beginPath();
+
+    ctx.moveTo(boundaryX(lane, TOP_Y), TOP_Y);
+    ctx.lineTo(boundaryX(lane + 1, TOP_Y), TOP_Y);
+    ctx.lineTo(
+      boundaryX(lane + 1, BOTTOM_Y),
+      BOTTOM_Y
+    );
+    ctx.lineTo(boundaryX(lane, BOTTOM_Y), BOTTOM_Y);
+
+    ctx.closePath();
+
+    ctx.fillStyle = skin.colors[lane];
+    ctx.globalAlpha = 0.055;
+    ctx.fill();
+
+    ctx.globalAlpha = 1;
+  }
+
+  // Séparations lumineuses
+  for (let i = 0; i <= 4; i++) {
+    ctx.beginPath();
+
+    ctx.moveTo(boundaryX(i, TOP_Y), TOP_Y);
+    ctx.lineTo(boundaryX(i, BOTTOM_Y), BOTTOM_Y);
+
+    ctx.strokeStyle = skin.accent;
+    ctx.globalAlpha = 0.3;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  ctx.globalAlpha = 1;
+
+  // Ligne de frappe
+  ctx.beginPath();
+
+  ctx.moveTo(boundaryX(0, HIT_Y), HIT_Y);
+  ctx.lineTo(boundaryX(4, HIT_Y), HIT_Y);
+
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 4;
+  ctx.shadowColor = skin.accent;
+  ctx.shadowBlur = 20;
+  ctx.stroke();
+
+  ctx.restore();
+
+  // Boutons de frappe
+  for (let lane = 0; lane < 4; lane++) {
+    const x = laneX(lane, HIT_Y + 35);
+    const color = skin.colors[lane];
+
+    ctx.save();
+
+    ctx.fillStyle = color;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = laneFlash[lane] > 0 ? 30 : 10;
+
+    ctx.globalAlpha =
+      laneFlash[lane] > 0 ? 1 : 0.65;
+
+    ctx.beginPath();
+    ctx.arc(x, HIT_Y + 35, 24, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.globalAlpha = 1;
+
+    ctx.fillStyle = "#061019";
+    ctx.font = "bold 20px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    ctx.fillText(
+      KEY_LABELS[lane],
+      x,
+      HIT_Y + 35
+    );
+
+    ctx.restore();
+  }
+}
+
+function drawNotes() {
+  const skin = currentSkin();
+  const approach = SONGS[selectedSong].approach;
+
+  for (const note of notes) {
+    if (note.hit || note.missed) continue;
+
+    const remaining = note.time - songTime;
+
+    if (remaining > approach || remaining < -0.15) {
+      continue;
+    }
+
+    const progress = 1 - remaining / approach;
+
+    const y =
+      TOP_Y + progress * (HIT_Y - TOP_Y);
+
+    const x = laneX(note.lane, y);
+
+    const size =
+      10 + Math.max(0, progress) * 17;
+
+    drawNoteShape(
+      x,
+      y,
+      size,
+      skin.colors[note.lane],
+      skin
+    );
+  }
+}
+
+function drawHUD() {
+  const skin = currentSkin();
+
+  ctx.save();
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#ffffff";
+
+  ctx.font = "bold 27px Arial";
+
+  ctx.shadowColor = skin.accent;
+  ctx.shadowBlur = 8;
+
+  ctx.fillText(formatPoints(score), 18, 40);
+
+  ctx.shadowBlur = 0;
+
+  ctx.font = "14px Arial";
+  ctx.fillStyle = "#d7d7ec";
+
+  ctx.fillText(
+    SONGS[selectedSong].name,
+    18,
+    65
+  );
+
+  ctx.textAlign = "right";
+
+  if (combo > 1) {
+    ctx.font = "bold 23px Arial";
+    ctx.fillStyle = skin.accent;
+
+    ctx.fillText(
+      combo + " COMBO",
+      W - 18,
+      40
+    );
+  }
+
+  if (feedbackTimer > 0) {
+    ctx.textAlign = "center";
+    ctx.font = "bold 35px Arial";
+
+    ctx.fillStyle =
+      feedback === "PERFECT!"
+        ? "#ffd700"
+        : feedback === "GOOD!"
+        ? "#39e75f"
+        : "#ff4d6d";
+
+    ctx.shadowColor = ctx.fillStyle;
+    ctx.shadowBlur = 20;
+
+    ctx.fillText(feedback, W / 2, 290);
+  }
+
+  ctx.restore();
+}
+
+/* =====================================================
+   ISIS
+   ===================================================== */
+
+let isisX = -70;
+let isisDirection = 1;
+let isisTimer = 0;
+
+const isisImages = {};
+
+if (typeof window.isisSVG === "function") {
+  ["run1", "run2"].forEach(name => {
+    const image = new Image();
+
+    image.src =
+      "data:image/svg+xml;charset=utf-8," +
+      encodeURIComponent(window.isisSVG(name));
+
+    isisImages[name] = image;
+  });
+}
+
+function drawIsis(dt) {
+  if (!storage.get("isis", 0)) return;
+
+  isisTimer += dt;
+
+  isisX += isisDirection * dt * 110;
+
+  if (isisX > W + 50) {
+    isisDirection = -1;
+  }
+
+  if (isisX < -50) {
+    isisDirection = 1;
+  }
+
+  const y =
+    510 + Math.sin(isisTimer * 6) * 8;
+
+  ctx.save();
+
+  ctx.translate(isisX, y);
+
+  if (isisDirection < 0) {
+    ctx.scale(-1, 1);
+  }
+
+  const frame =
+    Math.floor(isisTimer * 8) % 2
+      ? "run1"
+      : "run2";
+
+  const image = isisImages[frame];
+
+  if (
+    image &&
+    image.complete &&
+    image.naturalWidth > 0
+  ) {
+    ctx.drawImage(image, -35, -65, 70, 70);
+  } else {
+    ctx.font = "45px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("🐈", 0, 0);
+  }
+
+  ctx.restore();
+}
+
+/* =====================================================
    ÉCRANS
-   ===================================== */
+   ===================================================== */
 
 function showScreen(name) {
-
-  document.querySelectorAll(
-    ".screen"
-  ).forEach(element => {
-
-    element.classList.add("hidden");
-
+  document.querySelectorAll(".screen").forEach(el => {
+    el.classList.add("hidden");
   });
 
   const overlay = $("#overlay");
 
   if (!name) {
-
     overlay.classList.add("hidden");
-
     return;
-
   }
 
   overlay.classList.remove("hidden");
 
-  const screen = $(
-    "#screen-" + name
-  );
+  const screen = $("#screen-" + name);
 
   if (screen) {
-
     screen.classList.remove("hidden");
-
   }
-
-}
-
-function formatPoints(value) {
-
-  return Math.round(value)
-    .toLocaleString("fr-FR");
-
 }
 
 function updateHeader() {
-
   $("#totalXp").textContent =
-    "⭐ " +
-    formatPoints(totalPoints) +
-    " pts";
-
+    "⭐ " + formatPoints(totalPoints) + " pts";
 }
 
 function updateMenu() {
-
   updateHeader();
 
-  const next = SKINS.find(
-    skin =>
-      totalPoints < skin.threshold
+  const next = SKINS.slice(0, 5).find(
+    skin => totalPoints < skin.threshold
   );
 
   if (!next) {
-
-    $("#menuBar").style.width =
-      "100%";
+    $("#menuBar").style.width = "100%";
 
     $("#menuNext").textContent =
-      "🏆 Tous les skins sont débloqués !";
+      "🏆 Tous les skins permanents sont débloqués !";
+  } else {
+    const previous = SKINS.slice(0, 5)
+      .filter(s => s.threshold <= totalPoints)
+      .pop();
 
-    return;
+    const start = previous?.threshold || 0;
 
+    const progress =
+      (totalPoints - start) /
+      Math.max(1, next.threshold - start);
+
+    $("#menuBar").style.width =
+      Math.min(100, progress * 100) + "%";
+
+    $("#menuNext").textContent =
+      "Prochain skin : " +
+      next.name +
+      " (" +
+      formatPoints(next.threshold) +
+      " pts)";
   }
 
-  const previous = [...SKINS]
-    .reverse()
-    .find(
-      skin =>
-        skin.threshold <= totalPoints
-    );
-
-  const start =
-    previous?.threshold || 0;
-
-  const progress =
-    (totalPoints - start) /
-    Math.max(
-      1,
-      next.threshold - start
-    );
-
-  $("#menuBar").style.width =
-    Math.min(
-      100,
-      progress * 100
-    ) + "%";
-
-  $("#menuNext").textContent =
-    "Prochain skin : " +
-    next.name +
-    " (" +
-    formatPoints(next.threshold) +
-    " pts)";
-
+  // Affiche également le défi de Noël
+  if (
+    christmasAvailable() &&
+    !christmasUnlocked()
+  ) {
+    $("#menuNext").textContent +=
+      " 🎄 Défi Noël : " +
+      formatPoints(CHRISTMAS.requiredScore || 10000) +
+      " points en une partie !";
+  }
 }
 
 function showMenu() {
-
   state = "menu";
 
-  $("#pauseBtn").classList.add(
-    "hidden"
-  );
+  $("#pauseBtn").classList.add("hidden");
 
   updateMenu();
-
   showScreen("menu");
-
 }
 
 function showSongs() {
-
   state = "menu";
 
   const list = $("#songList");
-
   list.innerHTML = "";
 
   SONGS.forEach((song, index) => {
-
-    const button =
-      document.createElement("button");
+    const button = document.createElement("button");
 
     button.type = "button";
-
     button.className = "btn";
 
     button.textContent =
@@ -843,116 +1242,81 @@ function showSongs() {
       song.bpm +
       " BPM";
 
-    button.addEventListener(
-      "click",
-      () => {
-
-        selectedSong = index;
-
-        storage.set(
-          "song",
-          index
-        );
-
-        startGame();
-
-      }
-    );
+    button.addEventListener("click", () => {
+      selectedSong = index;
+      storage.set("song", index);
+      startGame();
+    });
 
     list.appendChild(button);
-
   });
 
   showScreen("songs");
-
 }
 
 function showSkins() {
-
   state = "menu";
 
   const grid = $("#skinGrid");
-
   grid.innerHTML = "";
 
   SKINS.forEach(skin => {
+    const unlocked = skinUnlocked(skin);
 
-    const unlocked =
-      totalPoints >= skin.threshold;
-
-    const button =
-      document.createElement("button");
+    const button = document.createElement("button");
 
     button.type = "button";
-
     button.className = "btn";
 
-    button.style.borderColor =
-      skin.color;
+    button.style.borderColor = skin.accent;
 
-    if (unlocked) {
+    let label = "";
 
-      button.textContent =
-        "🎨 " +
-        skin.name +
-        (
-          selectedSkin === skin.id
-            ? " ✓ Équipé"
-            : " ✓ Débloqué"
-        );
-
+    if (skin.id === "christmas") {
+      if (unlocked) {
+        label = "🎄 Christmas Hero ✓ Débloqué";
+      } else if (christmasAvailable()) {
+        label =
+          "🎄 Christmas Hero 🔒 " +
+          formatPoints(CHRISTMAS.requiredScore || 10000) +
+          " pts en UNE partie avant le 31/12";
+      } else {
+        label = "🎄 Christmas Hero 🔒 Événement terminé";
+      }
     } else {
-
-      button.textContent =
-        "🔒 " +
-        skin.name +
-        " | " +
-        formatPoints(skin.threshold) +
-        " pts";
-
+      label = unlocked
+        ? "🎨 " + skin.name + " ✓ Débloqué"
+        : "🔒 " + skin.name +
+          " | " + formatPoints(skin.threshold) + " pts";
     }
 
+    if (unlocked && selectedSkin === skin.id) {
+      label += " ⭐ Équipé";
+    }
+
+    button.textContent = label;
     button.disabled = !unlocked;
 
-    button.addEventListener(
-      "click",
-      () => {
-
-        selectedSkin = skin.id;
-
-        storage.set(
-          "skin",
-          skin.id
-        );
-
-        showSkins();
-
-      }
-    );
+    button.addEventListener("click", () => {
+      selectedSkin = skin.id;
+      storage.set("skin", skin.id);
+      showSkins();
+    });
 
     grid.appendChild(button);
-
   });
 
   showScreen("skins");
-
 }
 
-
-/* =====================================
-   DÉMARRER UNE PARTIE
-   ===================================== */
+/* =====================================================
+   DÉMARRAGE
+   ===================================================== */
 
 function startGame() {
-
   if (!initAudio()) {
-
-    alert(
-      "Web Audio n'est pas disponible."
-    );
-
+    alert("Web Audio n'est pas disponible.");
     return;
-
   }
 
   notes = generateNotes();
@@ -971,129 +1335,82 @@ function startGame() {
   feedback = "";
   feedbackTimer = 0;
 
+  particles = [];
   laneFlash.fill(0);
 
-  lastFrame = performance.now();
+  christmasEligibleThisRun = christmasAvailable();
+
+  startTime = audio.currentTime + 0.6;
 
   state = "playing";
 
-  $("#pauseBtn").classList.remove(
-    "hidden"
-  );
+  $("#pauseBtn").classList.remove("hidden");
 
   showScreen(null);
-
 }
 
-
-/* =====================================
-   PAUSE
-   ===================================== */
-
 function pauseGame() {
-
-  if (state !== "playing") {
-    return;
-  }
+  if (state !== "playing") return;
 
   state = "paused";
 
   if (audio) {
-
     audio.suspend().catch(() => {});
-
   }
 
   showScreen("pause");
-
 }
 
 function resumeGame() {
-
-  if (state !== "paused") {
-    return;
-  }
+  if (state !== "paused") return;
 
   if (audio) {
-
     audio.resume().catch(() => {});
-
   }
 
   state = "playing";
-
   lastFrame = performance.now();
 
   showScreen(null);
-
 }
 
 function quitGame() {
-
   stopAudio();
-
   showMenu();
-
 }
 
-
-/* =====================================
-   JOUER UNE NOTE
-   ===================================== */
+/* =====================================================
+   FRAPPER UNE NOTE
+   ===================================================== */
 
 function hitLane(lane) {
-
-  if (state !== "playing") {
-    return;
-  }
-
-  if (lane < 0 || lane > 3) {
-    return;
-  }
+  if (state !== "playing") return;
+  if (lane < 0 || lane > 3) return;
 
   laneFlash[lane] = 0.16;
 
   let closest = null;
-
   let bestDistance = Infinity;
 
   for (const note of notes) {
-
-    if (note.hit || note.missed) {
-      continue;
-    }
-
-    if (note.lane !== lane) {
-      continue;
-    }
+    if (note.hit || note.missed) continue;
+    if (note.lane !== lane) continue;
 
     const distance = Math.abs(
       note.time - songTime
     );
 
     if (distance < bestDistance) {
-
       closest = note;
-
       bestDistance = distance;
-
     }
-
   }
 
-  if (
-    !closest ||
-    bestDistance > GOOD_WINDOW
-  ) {
-
+  if (!closest || bestDistance > GOOD_WINDOW) {
     combo = 0;
-
     feedback = "MISS";
-
     feedbackTimer = 0.4;
-
     return;
-
   }
 
   closest.hit = true;
@@ -1103,34 +1420,27 @@ function hitLane(lane) {
     1 + Math.floor(combo / 10)
   );
 
-  if (
-    bestDistance <= PERFECT_WINDOW
-  ) {
-
+  if (bestDistance <= PERFECT_WINDOW) {
     perfects++;
-
     score += 100 * multiplier;
-
     feedback = "PERFECT!";
-
   } else {
-
     goods++;
-
     score += 60 * multiplier;
-
     feedback = "GOOD!";
-
   }
 
   combo++;
-
-  maxCombo = Math.max(
-    maxCombo,
-    combo
-  );
+  maxCombo = Math.max(maxCombo, combo);
 
   feedbackTimer = 0.45;
+
+  const skin = currentSkin();
+
+  createParticles(
+    lane,
+    skin.colors[lane]
+  );
 
   playTone(
     closest.freq,
@@ -1138,100 +1448,79 @@ function hitLane(lane) {
     0.12
   );
 
+  // Défi Noël : score d'une seule partie
+  if (
+    christmasEligibleThisRun &&
+    christmasAvailable() &&
+    !christmasUnlocked() &&
+    score >= Number(CHRISTMAS.requiredScore || 10000)
+  ) {
+    storage.set("christmasSkin", true);
+
+    feedback = "🎄 NOËL !";
+    feedbackTimer = 1.5;
+  }
 }
 
+/* =====================================================
+   CONTRÔLES
+   ===================================================== */
 
-/* =====================================
-   CLAVIER
-   ===================================== */
+document.addEventListener("keydown", event => {
+  const key = event.key.toLowerCase();
 
-document.addEventListener(
-  "keydown",
-  event => {
-
-    const key =
-      event.key.toLowerCase();
-
-    if (key === "escape") {
-
-      if (state === "playing") {
-
-        pauseGame();
-
-      } else if (
-        state === "paused"
-      ) {
-
-        resumeGame();
-
-      }
-
-      return;
-
+  if (key === "escape") {
+    if (state === "playing") {
+      pauseGame();
+    } else if (state === "paused") {
+      resumeGame();
     }
 
-    if (!(key in KEYS)) {
-      return;
-    }
-
-    event.preventDefault();
-
-    if (event.repeat) {
-      return;
-    }
-
-    hitLane(KEYS[key]);
-
+    return;
   }
-);
 
+  if (!(key in KEYS)) return;
 
-/* =====================================
-   MOBILE
-   ===================================== */
+  event.preventDefault();
 
-canvas.addEventListener(
-  "pointerdown",
-  event => {
+  if (event.repeat) return;
 
-    if (state !== "playing") {
-      return;
-    }
-
-    event.preventDefault();
-
-    const rect =
-      canvas.getBoundingClientRect();
-
-    const x =
-      (
-        event.clientX -
-        rect.left
-      ) / rect.width * W;
-
-    const lane = clamp(
-      Math.floor(x / 100),
-      0,
-      3
-    );
-
-    hitLane(lane);
-
-  }
-);
+  hitLane(KEYS[key]);
+});
 
 canvas.style.touchAction = "none";
 
+canvas.addEventListener("pointerdown", event => {
+  if (state !== "playing") return;
 
-/* =====================================
+  event.preventDefault();
+
+  const rect = canvas.getBoundingClientRect();
+
+  const x =
+    (event.clientX - rect.left) /
+    rect.width * W;
+
+  const y =
+    (event.clientY - rect.top) /
+    rect.height * H;
+
+  const width = trackWidth(y);
+  const left = W / 2 - width / 2;
+
+  const lane = Math.floor(
+    (x - left) / width * 4
+  );
+
+  hitLane(Math.floor(clamp(lane, 0, 3)));
+});
+
+/* =====================================================
    FIN DE PARTIE
-   ===================================== */
+   ===================================================== */
 
 function finishGame() {
-
-  if (state !== "playing") {
-    return;
-  }
+  if (state !== "playing") return;
 
   state = "result";
 
@@ -1241,59 +1530,31 @@ function finishGame() {
     perfects + goods + misses;
 
   const accuracy = totalNotes
-    ? (
-        (perfects + goods * 0.6) /
-        totalNotes
-      ) * 100
+    ? ((perfects + goods * 0.6) / totalNotes) * 100
     : 0;
 
-  let grade = "D";
+  const grade =
+    accuracy >= 95 ? "S" :
+    accuracy >= 85 ? "A" :
+    accuracy >= 70 ? "B" :
+    accuracy >= 50 ? "C" : "D";
 
-  if (accuracy >= 95) {
-
-    grade = "S";
-
-  } else if (accuracy >= 85) {
-
-    grade = "A";
-
-  } else if (accuracy >= 70) {
-
-    grade = "B";
-
-  } else if (accuracy >= 50) {
-
-    grade = "C";
-
-  }
-
-  const previousTotal =
-    totalPoints;
+  const previousTotal = totalPoints;
 
   totalPoints += score;
 
-  storage.set(
-    "total",
-    totalPoints
-  );
+  storage.set("total", totalPoints);
 
-  const best =
-    Number(storage.get("best", 0)) || 0;
+  const best = Number(storage.get("best", 0)) || 0;
 
   if (score > best) {
-
-    storage.set(
-      "best",
-      score
-    );
-
+    storage.set("best", score);
   }
 
   $("#resSong").textContent =
     SONGS[selectedSong].name;
 
-  $("#resGrade").textContent =
-    grade;
+  $("#resGrade").textContent = grade;
 
   $("#resScore").textContent =
     formatPoints(score);
@@ -1305,89 +1566,52 @@ function finishGame() {
     maxCombo;
 
   $("#resDetail").textContent =
-    perfects +
-    " / " +
-    goods +
-    " / " +
-    misses;
+    perfects + " / " + goods + " / " + misses;
 
-
-  /* SKINS DÉBLOQUÉS */
-
-  const unlockBox =
-    $("#resUnlock");
-
-  const unlocked = SKINS.filter(
+  // Déblocages permanents
+  const unlocked = SKINS.slice(0, 5).filter(
     skin =>
-
       previousTotal < skin.threshold &&
-
       totalPoints >= skin.threshold
-
   );
 
-  if (unlocked.length > 0) {
+  const unlockBox = $("#resUnlock");
 
-    unlockBox.classList.remove(
-      "hidden"
+  const unlockMessages = unlocked.map(
+    skin => "🎉 " + skin.name + " débloqué !"
+  );
+
+  // Vérifie également le skin Noël
+  if (christmasUnlocked()) {
+    unlockMessages.push(
+      "🎄 Christmas Hero est dans ta collection !"
     );
+  }
 
+  if (unlockMessages.length) {
+    unlockBox.classList.remove("hidden");
     unlockBox.textContent =
-      "🎉 Nouveau skin débloqué : " +
-      unlocked
-        .map(skin => skin.name)
-        .join(", ");
-
+      unlockMessages.join(" ");
   } else {
-
-    unlockBox.classList.add(
-      "hidden"
-    );
-
+    unlockBox.classList.add("hidden");
   }
 
+  // Secret
+  const secretBox = $("#resSecret");
+  const secretPoints = CFG.secretPoints || 300000;
 
-  /* SECRET */
-
-  const secretBox =
-    $("#resSecret");
-
-  const secretPoints =
-    CFG.secretPoints || 80000;
-
-  if (
-    previousTotal < secretPoints &&
-    totalPoints >= secretPoints
-  ) {
-
-    storage.set(
-      "secret",
-      true
-    );
-
+  if (totalPoints >= secretPoints) {
+    storage.set("secret", true);
   }
 
-  if (
-    storage.get("secret", false)
-  ) {
-
-    secretBox.classList.remove(
-      "hidden"
-    );
+  if (storage.get("secret", false)) {
+    secretBox.classList.remove("hidden");
 
     secretBox.textContent =
       "🐈 SECRET DÉBLOQUÉ ! " +
-      (
-        CFG.secretText ||
-        "Un mystère t'attend..."
-      );
-
+      (CFG.secretText || "Un mystère t'attend...");
   } else {
-
-    secretBox.classList.add(
-      "hidden"
-    );
-
+    secretBox.classList.add("hidden");
   }
 
   $("#resNext").textContent =
@@ -1395,487 +1619,51 @@ function finishGame() {
     formatPoints(totalPoints) +
     " points";
 
-  $("#pauseBtn").classList.add(
-    "hidden"
-  );
+  $("#pauseBtn").classList.add("hidden");
 
   updateHeader();
-
   showScreen("result");
-
 }
 
-
-/* =====================================
-   DESSIN DU FOND
-   ===================================== */
-
-function drawBackground() {
-
-  const skin = currentSkin();
-
-  const gradient =
-    ctx.createLinearGradient(
-      0,
-      0,
-      0,
-      H
-    );
-
-  gradient.addColorStop(
-    0,
-    "#080513"
-  );
-
-  gradient.addColorStop(
-    1,
-    "#1b1035"
-  );
-
-  ctx.fillStyle = gradient;
-
-  ctx.fillRect(
-    0,
-    0,
-    W,
-    H
-  );
-
-  ctx.save();
-
-  ctx.strokeStyle =
-    skin.color;
-
-  ctx.globalAlpha = 0.25;
-
-  ctx.lineWidth = 2;
-
-  for (
-    let i = 0;
-    i <= 4;
-    i++
-  ) {
-
-    const x = i * W / 4;
-
-    ctx.beginPath();
-
-    ctx.moveTo(
-      W / 2 +
-      (x - W / 2) * 0.35,
-      TOP_Y
-    );
-
-    ctx.lineTo(
-      x,
-      H
-    );
-
-    ctx.stroke();
-
-  }
-
-  ctx.restore();
-
-}
-
-
-/* =====================================
-   DESSIN DES COLONNES
-   ===================================== */
-
-function drawLanes() {
-
-  for (
-    let lane = 0;
-    lane < 4;
-    lane++
-  ) {
-
-    const x =
-      lane * 100;
-
-    if (
-      laneFlash[lane] > 0
-    ) {
-
-      ctx.fillStyle =
-        COLORS[lane] + "55";
-
-      ctx.fillRect(
-        x,
-        HIT_Y - 25,
-        100,
-        80
-      );
-
-    }
-
-    ctx.fillStyle =
-      COLORS[lane];
-
-    ctx.globalAlpha = 0.25;
-
-    ctx.fillRect(
-      x + 4,
-      HIT_Y,
-      92,
-      12
-    );
-
-    ctx.globalAlpha = 1;
-
-    ctx.font =
-      "bold 24px Arial";
-
-    ctx.textAlign =
-      "center";
-
-    ctx.fillText(
-      KEY_LABELS[lane],
-      x + 50,
-      HIT_Y + 62
-    );
-
-  }
-
-  ctx.strokeStyle =
-    "#ffffff";
-
-  ctx.lineWidth = 4;
-
-  ctx.beginPath();
-
-  ctx.moveTo(
-    0,
-    HIT_Y
-  );
-
-  ctx.lineTo(
-    W,
-    HIT_Y
-  );
-
-  ctx.stroke();
-
-}
-
-
-/* =====================================
-   DESSIN DES NOTES
-   ===================================== */
-
-function drawNotes() {
-
-  const approach =
-    SONGS[selectedSong].approach;
-
-  for (const note of notes) {
-
-    if (
-      note.hit ||
-      note.missed
-    ) {
-      continue;
-    }
-
-    const remaining =
-      note.time - songTime;
-
-    if (
-      remaining > approach ||
-      remaining < -0.2
-    ) {
-      continue;
-    }
-
-    const progress =
-      1 - remaining / approach;
-
-    const y =
-      TOP_Y +
-      progress *
-      (HIT_Y - TOP_Y);
-
-    const x =
-      note.lane * 100 + 50;
-
-    const size =
-      12 +
-      Math.max(0, progress) * 18;
-
-    ctx.save();
-
-    ctx.shadowBlur = 18;
-
-    ctx.shadowColor =
-      COLORS[note.lane];
-
-    ctx.fillStyle =
-      COLORS[note.lane];
-
-    ctx.beginPath();
-
-    ctx.arc(
-      x,
-      y,
-      size,
-      0,
-      Math.PI * 2
-    );
-
-    ctx.fill();
-
-    ctx.shadowBlur = 0;
-
-    ctx.fillStyle =
-      "#ffffff";
-
-    ctx.beginPath();
-
-    ctx.arc(
-      x,
-      y,
-      size * 0.35,
-      0,
-      Math.PI * 2
-    );
-
-    ctx.fill();
-
-    ctx.restore();
-
-  }
-
-}
-
-
-/* =====================================
-   AFFICHAGE SCORE ET COMBO
-   ===================================== */
-
-function drawHUD() {
-
-  ctx.textAlign = "left";
-
-  ctx.fillStyle =
-    "#ffffff";
-
-  ctx.font =
-    "bold 24px Arial";
-
-  ctx.fillText(
-    formatPoints(score),
-    20,
-    42
-  );
-
-  ctx.font =
-    "14px Arial";
-
-  ctx.fillText(
-    SONGS[selectedSong].name,
-    20,
-    68
-  );
-
-  ctx.textAlign = "right";
-
-  ctx.font =
-    "bold 23px Arial";
-
-  if (combo > 1) {
-
-    ctx.fillText(
-      combo + " COMBO",
-      W - 20,
-      42
-    );
-
-  }
-
-  if (
-    feedbackTimer > 0
-  ) {
-
-    ctx.textAlign =
-      "center";
-
-    ctx.font =
-      "bold 34px Arial";
-
-    if (
-      feedback === "PERFECT!"
-    ) {
-
-      ctx.fillStyle =
-        "#ffd700";
-
-    } else if (
-      feedback === "GOOD!"
-    ) {
-
-      ctx.fillStyle =
-        "#39e75f";
-
-    } else {
-
-      ctx.fillStyle =
-        "#ff4d6d";
-
-    }
-
-    ctx.fillText(
-      feedback,
-      W / 2,
-      290
-    );
-
-  }
-
-}
-
-
-/* =====================================
-   EASTER EGG ISIS
-   ===================================== */
-
-let isisX = -80;
-let isisDirection = 1;
-let isisTimer = 0;
-
-function drawIsis(dt) {
-
-  if (
-    !storage.get("isis", 0)
-  ) {
-    return;
-  }
-
-  isisTimer += dt;
-
-  isisX +=
-    isisDirection *
-    dt *
-    110;
-
-  if (isisX > W + 50) {
-
-    isisDirection = -1;
-
-  }
-
-  if (isisX < -50) {
-
-    isisDirection = 1;
-
-  }
-
-  const y =
-    500 +
-    Math.sin(
-      isisTimer * 5
-    ) * 8;
-
-  ctx.save();
-
-  ctx.translate(
-    isisX,
-    y
-  );
-
-  if (
-    isisDirection < 0
-  ) {
-
-    ctx.scale(-1, 1);
-
-  }
-
-  ctx.font =
-    "44px Arial";
-
-  ctx.textAlign =
-    "center";
-
-  ctx.fillText(
-    "🐈",
-    0,
-    0
-  );
-
-  ctx.restore();
-
-}
-
-
-/* =====================================
-   MISE À JOUR DU JEU
-   ===================================== */
+/* =====================================================
+   MISE À JOUR
+   ===================================================== */
 
 function update(dt) {
+  if (state !== "playing") return;
 
-  if (
-    state !== "playing"
-  ) {
+  if (!audio || audio.state !== "running") {
     return;
   }
 
-  if (
-    audio &&
-    audio.state === "suspended"
-  ) {
-    return;
-  }
-
-  songTime += dt;
+  songTime = Math.max(
+    0,
+    audio.currentTime - startTime
+  );
 
   while (
     nextBeat * beatDuration <= songTime &&
     nextBeat * beatDuration < songDuration
   ) {
-
     playBeat(nextBeat);
-
     nextBeat++;
-
   }
 
   for (const note of notes) {
+    if (note.hit || note.missed) continue;
 
-    if (
-      note.hit ||
-      note.missed
-    ) {
-      continue;
-    }
-
-    if (
-      songTime >
-      note.time + GOOD_WINDOW
-    ) {
-
+    if (songTime > note.time + GOOD_WINDOW) {
       note.missed = true;
-
       misses++;
-
       combo = 0;
-
     }
-
   }
 
-  for (
-    let i = 0;
-    i < 4;
-    i++
-  ) {
-
+  for (let i = 0; i < 4; i++) {
     laneFlash[i] = Math.max(
       0,
       laneFlash[i] - dt
     );
-
   }
 
   feedbackTimer = Math.max(
@@ -1883,86 +1671,57 @@ function update(dt) {
     feedbackTimer - dt
   );
 
-  if (
-    songTime >= songDuration
-  ) {
+  updateParticles(dt);
 
+  if (songTime >= songDuration) {
     finishGame();
-
   }
-
 }
 
-
-/* =====================================
-   AFFICHAGE
-   ===================================== */
+/* =====================================================
+   RENDU
+   ===================================================== */
 
 function render(dt) {
-
-  ctx.clearRect(
-    0,
-    0,
-    W,
-    H
-  );
+  ctx.clearRect(0, 0, W, H);
 
   drawBackground();
 
-  if (
-    state === "playing" ||
-    state === "paused"
-  ) {
-
-    drawLanes();
-
+  if (state === "playing" || state === "paused") {
+    drawTrack();
     drawNotes();
-
+    drawParticles();
     drawHUD();
 
-    drawIsis(dt);
-
+    if (state === "playing") {
+      drawIsis(dt);
+    } else {
+      drawIsis(0);
+    }
   }
-
 }
 
-
-/* =====================================
-   BOUCLE PRINCIPALE
-   ===================================== */
-
 function gameLoop(timestamp) {
-
   if (!lastFrame) {
-
     lastFrame = timestamp;
-
   }
 
   const dt = Math.min(
     0.05,
-    Math.max(
-      0,
-      (timestamp - lastFrame) / 1000
-    )
+    Math.max(0, (timestamp - lastFrame) / 1000)
   );
 
   lastFrame = timestamp;
 
   update(dt);
-
   render(dt);
 
-  requestAnimationFrame(
-    gameLoop
-  );
-
+  requestAnimationFrame(gameLoop);
 }
 
-
-/* =====================================
+/* =====================================================
    BOUTONS
-   ===================================== */
+   ===================================================== */
 
 $("#btnPlay").addEventListener(
   "click",
@@ -2006,39 +1765,26 @@ $("#btnAgain").addEventListener(
 
 $("#btnSongs2").addEventListener(
   "click",
-  () => {
-    stopAudio();
-    showSongs();
-  }
+  showSongs
 );
 
 $("#btnSkins2").addEventListener(
   "click",
-  () => {
-    stopAudio();
-    showSkins();
-  }
+  showSkins
 );
 
 $("#btnMenu").addEventListener(
   "click",
-  () => {
-    stopAudio();
-    showMenu();
-  }
+  showMenu
 );
 
-
-/* =====================================
+/* =====================================================
    INITIALISATION
-   ===================================== */
+   ===================================================== */
 
 updateMenu();
-
 showMenu();
 
-requestAnimationFrame(
-  gameLoop
-);
+requestAnimationFrame(gameLoop);
 
 })();
