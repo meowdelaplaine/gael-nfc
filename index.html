@@ -1,119 +1,291 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Accueil</title>
-<link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b18">
+  <title>Bienvenue dans ton univers</title>
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
+
 <body>
-<main class="page">
-  <p class="tag" data-k="A">// ACCÈS AUTORISÉ</p>
-  <h1>Salut <em id="who">toi</em> <span class="k" data-k="W">👋</span></h1>
-  <p class="lead" id="lead">Choisis ta destination.</p>
+  <main class="page">
+    <p class="tag" data-k="A">// ACCÈS AUTORISÉ</p>
 
-  <a class="big-btn" href="game.html">
-    <span class="ico">🎸</span>
-    <span><b>Le Jeu</b><small>Hero Game · 3 morceaux · débloque des skins</small></span>
-  </a>
+    <h1>
+      Salut <em id="who">toi</em>
+      <span class="k" data-k="W">👋</span>
+    </h1>
 
-  <a class="big-btn xmas" href="noel.html">
-    <span class="ico">🎄</span>
-    <span><b>Noël 2026</b><small id="noelHint">Une surprise t'attend</small></span>
-  </a>
+    <p class="lead" id="lead">
+      Bienvenue dans ton petit univers. Choisis ta prochaine aventure !
+    </p>
 
-  <a class="big-btn arch" href="archive.html">
-    <span class="ico">📦</span>
-    <span><b>Archive</b><small>Les anciens cadeaux et souvenirs</small></span>
-  </a>
+    <div class="cards">
+      <a class="big-btn game-card" href="game.html">
+        <span class="ico">🎸</span>
+        <span class="card-content">
+          <b>HERO GAME</b>
+          <small>3 morceaux · Combos · Skins à débloquer</small>
+          <span class="card-arrow">JOUER →</span>
+        </span>
+      </a>
 
-  <p class="foot" id="foot" data-k="S"></p>
-</main>
+      <a class="big-btn xmas" href="noel.html">
+        <span class="ico">🎄</span>
+        <span class="card-content">
+          <b>NOËL 2026</b>
+          <small id="noelHint">Une surprise t'attend...</small>
+          <span class="card-arrow">DÉCOUVRIR →</span>
+        </span>
+      </a>
 
-<div id="isisWalk" class="hidden"><span id="meow" class="hidden">Miaou 🐾</span><img id="isisImg" alt="" draggable="false"></div>
+      <a class="big-btn arch" href="archive.html">
+        <span class="ico">📦</span>
+        <span class="card-content">
+          <b>ARCHIVES</b>
+          <small>Les anciens cadeaux et souvenirs</small>
+          <span class="card-arrow">EXPLORER →</span>
+        </span>
+      </a>
+    </div>
 
-<script src="config.js"></script>
-<script src="isis.js"></script>
-<script>
-(function(){
-  var C = window.CONFIG || {};
-  document.getElementById('who').textContent = C.friendName || 'toi';
+    <div class="player-stats">
+      <span class="stats-label">TA PROGRESSION</span>
+      <p class="foot" id="foot" data-k="S"></p>
+    </div>
 
-  // Progression du jeu (lecture seule)
-  var total = 0;
-  try { total = JSON.parse(localStorage.getItem('heroGame:total')) || 0; } catch(e){}
-  var th = C.skinThresholds || [0];
-  var unlocked = th.filter(function(t){ return t <= total; }).length;
-  document.getElementById('foot').textContent =
-    '⭐ ' + total.toLocaleString('fr-FR') + ' pts · skins débloqués : ' + unlocked + '/' + th.length;
+    <p class="bottom-note">Made with 💜 just for you</p>
+  </main>
 
-  // Indice sur Noël
-  var d = new Date(C.noelUnlock || '2026-12-25T00:00:00') - Date.now();
-  if (d <= 0) document.getElementById('noelHint').textContent = "C'est ouvert ! 🎁";
-  else document.getElementById('noelHint').textContent = 'Ouverture dans ' + Math.ceil(d / 86400000) + ' jour(s)';
+  <div id="isisWalk" class="hidden">
+    <span id="meow" class="hidden">Miaou 🐾</span>
+    <img id="isisImg" alt="Isis le chat" draggable="false">
+  </div>
 
-  /* ================= SECRET : Isis ================= */
-  var KEY_I = 'heroGame:isis';
-  var SEQ = 'W,W,W,A,A,S';       // 👋 ×3, « ACCÈS AUTORISÉ » ×2, ligne des points ×1 (clics consécutifs)
-  var seq = [];
-  var walk = document.getElementById('isisWalk'), img = document.getElementById('isisImg'), meow = document.getElementById('meow');
-  var cat = { on: false, x: 12, dir: 1, pause: 1, t: 0, last: 0, u: {} };
+  <script src="config.js"></script>
+  <script src="isis.js"></script>
 
-  // Pour tester : index.html?isis=1 (donne Isis) / index.html?isis=0 (la retire)
-  try {
-    if (/[?&]isis=1/.test(location.search)) localStorage.setItem(KEY_I, '1');
-    if (/[?&]isis=0/.test(location.search)) localStorage.removeItem(KEY_I);
-  } catch(e){}
+  <script>
+  (function () {
+    "use strict";
 
-  function hasIsis(){ try { return JSON.parse(localStorage.getItem(KEY_I)) === 1; } catch(e){ return false; } }
-  function uri(p){ return 'data:image/svg+xml;utf8,' + encodeURIComponent(window.isisSVG(p)); }
-  function setImg(u){ if (img._u !== u) { img._u = u; img.src = u; } }
+    const C = window.CONFIG || {};
+    const $ = id => document.getElementById(id);
 
-  function startCat(){
-    if (cat.on || typeof window.isisSVG !== 'function') return;
-    cat.on = true;
-    cat.u = { sit: uri('sit'), r1: uri('run1'), r2: uri('run2') };
-    walk.classList.remove('hidden');
-    requestAnimationFrame(function step(ts){
-      var dt = Math.min(0.05, (ts - (cat.last || ts)) / 1000); cat.last = ts;
-      var max = Math.max(0, window.innerWidth - 68);
-      if (cat.pause > 0) {
-        cat.pause -= dt; setImg(cat.u.sit); img.style.transform = '';
-      } else {
-        cat.t += dt; cat.x += cat.dir * 48 * dt;
-        setImg(Math.floor(cat.t * 6) % 2 ? cat.u.r1 : cat.u.r2);
-        img.style.transform = cat.dir < 0 ? 'scaleX(-1)' : '';
-        if (cat.x >= max) { cat.x = max; cat.dir = -1; cat.pause = 2 + Math.random() * 3; }
-        else if (cat.x <= 0) { cat.x = 0; cat.dir = 1; cat.pause = 2 + Math.random() * 3; }
-        else if (Math.random() < 0.004) cat.pause = 1.5 + Math.random() * 3;
+    $("who").textContent = C.friendName || "toi";
+
+    let total = 0;
+
+    try {
+      total = Number(JSON.parse(
+        localStorage.getItem("heroGame:total")
+      )) || 0;
+    } catch (e) {}
+
+    const thresholds = C.skinThresholds || [0];
+
+    const unlocked = thresholds.filter(
+      threshold => total >= threshold
+    ).length;
+
+    let christmasUnlocked = false;
+
+    try {
+      christmasUnlocked = JSON.parse(
+        localStorage.getItem("heroGame:christmasSkin")
+      ) === true;
+    } catch (e) {}
+
+    $("foot").textContent =
+      "⭐ " + total.toLocaleString("fr-FR") +
+      " points · 🎨 " +
+      (unlocked + (christmasUnlocked ? 1 : 0)) +
+      "/" + (thresholds.length + 1) +
+      " skins débloqués";
+
+    const christmasDate = new Date(
+      C.noelUnlock || "2026-12-25T00:00:00"
+    );
+
+    const remaining = christmasDate.getTime() - Date.now();
+
+    $("noelHint").textContent =
+      remaining <= 0
+        ? "C'est ouvert ! 🎁"
+        : "Ouverture dans " +
+          Math.ceil(remaining / 86400000) +
+          " jour(s)";
+
+    /* ========================================
+       EASTER EGG ISIS
+       ======================================== */
+
+    const KEY = "heroGame:isis";
+    const SECRET = "W,W,W,A,A,S";
+
+    let sequence = [];
+
+    const walk = $("isisWalk");
+    const img = $("isisImg");
+    const meow = $("meow");
+
+    const cat = {
+      active: false,
+      x: 12,
+      direction: 1,
+      pause: 1,
+      time: 0,
+      last: 0,
+      images: {}
+    };
+
+    const params = new URLSearchParams(location.search);
+
+    try {
+      if (params.get("isis") === "1") {
+        localStorage.setItem(KEY, "1");
       }
-      walk.style.transform = 'translateX(' + cat.x + 'px)';
-      requestAnimationFrame(step);
-    });
-  }
 
-  walk.addEventListener('click', function(){
-    cat.pause = 2.5; meow.classList.remove('hidden');
-    clearTimeout(meow._t); meow._t = setTimeout(function(){ meow.classList.add('hidden'); }, 1500);
-  });
+      if (params.get("isis") === "0") {
+        localStorage.removeItem(KEY);
+      }
+    } catch (e) {}
 
-  document.addEventListener('click', function(e){
-    var el = e.target && e.target.closest ? e.target.closest('[data-k]') : null;
-    if (!el) { seq = []; return; }                       // tout autre clic casse la séquence
-    seq.push(el.getAttribute('data-k'));
-    if (seq.length > 6) seq.shift();
-    if (seq.join() === SEQ && !hasIsis()) {
-      seq = [];
-      try { localStorage.setItem(KEY_I, '1'); } catch(err){}
-      startCat();
-      var lead = document.getElementById('lead');
-      lead.textContent = '🐾 …quelqu’un vient d’arriver.';
-      setTimeout(function(){ lead.textContent = 'Choisis ta destination.'; }, 5000);
+    function hasIsis() {
+      try {
+        return JSON.parse(localStorage.getItem(KEY)) === 1;
+      } catch (e) {
+        return false;
+      }
     }
-  });
 
-  if (hasIsis()) startCat();
-})();
-</script>
+    function imageURL(name) {
+      return "data:image/svg+xml;charset=utf-8," +
+        encodeURIComponent(window.isisSVG(name));
+    }
+
+    function setImage(url) {
+      if (img.dataset.current !== url) {
+        img.dataset.current = url;
+        img.src = url;
+      }
+    }
+
+    function startCat() {
+      if (cat.active) return;
+      if (typeof window.isisSVG !== "function") return;
+
+      cat.active = true;
+
+      cat.images = {
+        sit: imageURL("sit"),
+        run1: imageURL("run1"),
+        run2: imageURL("run2")
+      };
+
+      walk.classList.remove("hidden");
+
+      function animate(timestamp) {
+        const dt = Math.min(
+          0.05,
+          (timestamp - (cat.last || timestamp)) / 1000
+        );
+
+        cat.last = timestamp;
+
+        const maxX = Math.max(
+          0,
+          window.innerWidth - 75
+        );
+
+        if (cat.pause > 0) {
+          cat.pause -= dt;
+          setImage(cat.images.sit);
+          img.style.transform = "";
+        } else {
+          cat.time += dt;
+          cat.x += cat.direction * 48 * dt;
+
+          const frame =
+            Math.floor(cat.time * 6) % 2
+              ? "run1"
+              : "run2";
+
+          setImage(cat.images[frame]);
+
+          img.style.transform =
+            cat.direction < 0 ? "scaleX(-1)" : "";
+
+          if (cat.x >= maxX) {
+            cat.x = maxX;
+            cat.direction = -1;
+            cat.pause = 2;
+          } else if (cat.x <= 0) {
+            cat.x = 0;
+            cat.direction = 1;
+            cat.pause = 2;
+          }
+        }
+
+        walk.style.transform =
+          "translateX(" + cat.x + "px)";
+
+        requestAnimationFrame(animate);
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    walk.addEventListener("click", function () {
+      cat.pause = 2.5;
+
+      meow.classList.remove("hidden");
+
+      clearTimeout(meow._timer);
+
+      meow._timer = setTimeout(function () {
+        meow.classList.add("hidden");
+      }, 1500);
+    });
+
+    document.addEventListener("click", function (event) {
+      const target = event.target.closest("[data-k]");
+
+      if (!target) {
+        sequence = [];
+        return;
+      }
+
+      sequence.push(target.dataset.k);
+
+      if (sequence.length > 6) {
+        sequence.shift();
+      }
+
+      if (sequence.join(",") === SECRET && !hasIsis()) {
+        sequence = [];
+
+        try {
+          localStorage.setItem(KEY, "1");
+        } catch (e) {}
+
+        startCat();
+
+        $("lead").textContent =
+          "🐾 …quelqu'un vient d'arriver.";
+
+        setTimeout(function () {
+          $("lead").textContent =
+            "Bienvenue dans ton petit univers. Choisis ta prochaine aventure !";
+        }, 5000);
+      }
+    });
+
+    if (hasIsis()) {
+      startCat();
+    }
+  })();
+  </script>
 </body>
 </html>
