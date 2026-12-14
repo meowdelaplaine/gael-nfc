@@ -869,30 +869,142 @@ function drawNoteShape(x, y, size, color, skin) {
     ctx.stroke();
   }
 
-  /* LÉGENDE DORÉE : ÉTOILE PRÉCIEUSE */
+/* =====================================
+   GOLD - SOLAR CORE
+   ===================================== */
 
-   else if (skin.shape === "gold") {
+else if (skin.shape === "gold") {
 
-    ctx.rotate(Math.sin(t * 2) * 0.08);
+  const spin = t * 0.8;
+  const pulse = 1 + Math.sin(t * 4) * 0.05;
 
-    function starShape(radius) {
-      ctx.beginPath();
+  ctx.scale(pulse, pulse);
 
-      for (let i = 0; i < 10; i++) {
-        const r = i % 2 === 0
-          ? radius
-          : radius * 0.48;
+  /* HALO EXTERNE */
 
-        const a =
-          -Math.PI / 2 +
-          i * Math.PI / 5;
+  const halo = ctx.createRadialGradient(
+    0, 0, s * 0.2,
+    0, 0, s * 1.7
+  );
 
-        const px = Math.cos(a) * r;
-        const py = Math.sin(a) * r;
+  halo.addColorStop(0, "rgba(255,220,80,0.45)");
+  halo.addColorStop(0.5, "rgba(255,170,0,0.18)");
+  halo.addColorStop(1, "rgba(255,170,0,0)");
 
-        if (i === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
+  ctx.fillStyle = halo;
+
+  ctx.beginPath();
+  ctx.arc(0, 0, s * 1.7, 0, Math.PI * 2);
+  ctx.fill();
+
+  /* FRAGMENTS ORBITAUX */
+
+  for (let i = 0; i < 6; i++) {
+
+    const angle =
+      spin + i * Math.PI / 3;
+
+    ctx.save();
+    ctx.rotate(angle);
+
+    ctx.translate(0, -s * 1.08);
+
+    ctx.beginPath();
+
+    ctx.moveTo(0, -s * 0.32);
+    ctx.lineTo(s * 0.2, 0);
+    ctx.lineTo(0, s * 0.32);
+    ctx.lineTo(-s * 0.2, 0);
+
+    ctx.closePath();
+
+    ctx.fillStyle = i % 2 === 0
+      ? "#ffe98a"
+      : "#ffb900";
+
+    ctx.shadowColor = "#ffd700";
+    ctx.shadowBlur = 12;
+
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  /* ANNEAU CENTRAL */
+
+  ctx.save();
+  ctx.rotate(-spin * 0.5);
+
+  polygon(
+    0,
+    0,
+    s * 0.9,
+    6,
+    Math.PI / 6
+  );
+
+  ctx.fillStyle = "#1b1405";
+  ctx.shadowColor = "#ffd700";
+  ctx.shadowBlur = 20;
+
+  ctx.fill();
+
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "#ffdc55";
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  ctx.restore();
+
+  /* NOYAU ÉNERGÉTIQUE */
+
+  const core = ctx.createRadialGradient(
+    -s * 0.15,
+    -s * 0.2,
+    1,
+    0,
+    0,
+    s * 0.65
+  );
+
+  core.addColorStop(0, "#ffffff");
+  core.addColorStop(0.2, "#fff4ad");
+  core.addColorStop(0.55, "#ffd700");
+  core.addColorStop(1, "#b36b00");
+
+  ctx.fillStyle = core;
+
+  ctx.shadowColor = "#ffd700";
+  ctx.shadowBlur = 25;
+
+  ctx.beginPath();
+  ctx.arc(
+    0,
+    0,
+    s * 0.55,
+    0,
+    Math.PI * 2
+  );
+
+  ctx.fill();
+
+  /* SYMBOLE CENTRAL */
+
+  ctx.shadowBlur = 0;
+
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 1.5;
+
+  ctx.beginPath();
+
+  ctx.moveTo(0, -s * 0.3);
+  ctx.lineTo(s * 0.25, 0);
+  ctx.lineTo(0, s * 0.3);
+  ctx.lineTo(-s * 0.25, 0);
+
+  ctx.closePath();
+  ctx.stroke();
+}
 
       ctx.closePath();
     }
@@ -1071,195 +1183,337 @@ function drawChristmasBackground() {
   ctx.restore();
 }
 
+/* =====================================================
+   CYBERSTAGE - FUTURISTIC FRETBOARD
+   ===================================================== */
+
 function drawTrack() {
+
   const skin = currentSkin();
+  const time = performance.now() / 1000;
 
   ctx.save();
 
+  /* =====================================
+     SURFACE DE LA PISTE
+     ===================================== */
+
   ctx.beginPath();
+
   ctx.moveTo(boundaryX(0, TOP_Y), TOP_Y);
   ctx.lineTo(boundaryX(4, TOP_Y), TOP_Y);
   ctx.lineTo(boundaryX(4, BOTTOM_Y), BOTTOM_Y);
   ctx.lineTo(boundaryX(0, BOTTOM_Y), BOTTOM_Y);
+
   ctx.closePath();
 
-  ctx.fillStyle = "rgba(0,0,0,0.48)";
+  const trackGradient = ctx.createLinearGradient(
+    0, TOP_Y, 0, BOTTOM_Y
+  );
+
+  trackGradient.addColorStop(0, "#050a14");
+  trackGradient.addColorStop(0.65, "#09111f");
+  trackGradient.addColorStop(1, "#02050b");
+
+  ctx.fillStyle = trackGradient;
   ctx.fill();
 
+  /* =====================================
+     COLONNES
+     ===================================== */
+
   for (let lane = 0; lane < 4; lane++) {
+
+    const active = laneFlash[lane] > 0;
+    const color = skin.colors[lane];
+
     ctx.beginPath();
+
     ctx.moveTo(boundaryX(lane, TOP_Y), TOP_Y);
     ctx.lineTo(boundaryX(lane + 1, TOP_Y), TOP_Y);
-    ctx.lineTo(boundaryX(lane + 1, BOTTOM_Y), BOTTOM_Y);
-    ctx.lineTo(boundaryX(lane, BOTTOM_Y), BOTTOM_Y);
+
+    ctx.lineTo(
+      boundaryX(lane + 1, BOTTOM_Y),
+      BOTTOM_Y
+    );
+
+    ctx.lineTo(
+      boundaryX(lane, BOTTOM_Y),
+      BOTTOM_Y
+    );
+
     ctx.closePath();
 
-    ctx.fillStyle = skin.colors[lane];
-    ctx.globalAlpha = 0.055;
+    ctx.fillStyle = color;
+    ctx.globalAlpha = active ? 0.2 : 0.035;
     ctx.fill();
+
+    ctx.globalAlpha = 1;
+
+    // Énergie verticale lorsqu'on appuie
+    if (active) {
+
+      const x = laneX(lane, HIT_Y);
+
+      const beam = ctx.createLinearGradient(
+        0, HIT_Y - 160,
+        0, HIT_Y
+      );
+
+      beam.addColorStop(0, "transparent");
+      beam.addColorStop(1, color);
+
+      ctx.fillStyle = beam;
+      ctx.globalAlpha = 0.35;
+
+      ctx.fillRect(
+        x - 8,
+        HIT_Y - 160,
+        16,
+        160
+      );
+
+      ctx.globalAlpha = 1;
+    }
   }
 
-  ctx.globalAlpha = 1;
+  /* =====================================
+     LIGNES DE SÉPARATION
+     ===================================== */
 
   for (let i = 0; i <= 4; i++) {
+
     ctx.beginPath();
+
     ctx.moveTo(boundaryX(i, TOP_Y), TOP_Y);
     ctx.lineTo(boundaryX(i, BOTTOM_Y), BOTTOM_Y);
 
     ctx.strokeStyle = skin.accent;
-    ctx.globalAlpha = 0.3;
-    ctx.lineWidth = 2;
+    ctx.globalAlpha = 0.23;
+    ctx.lineWidth = 1.5;
+
     ctx.stroke();
   }
 
   ctx.globalAlpha = 1;
 
+  /* =====================================
+     REPÈRES DE RYTHME
+     ===================================== */
+
+  for (let i = 0; i < 7; i++) {
+
+    const y = TOP_Y + i * 78;
+
+    ctx.beginPath();
+
+    ctx.moveTo(boundaryX(0, y), y);
+    ctx.lineTo(boundaryX(4, y), y);
+
+    ctx.strokeStyle = skin.accent;
+    ctx.globalAlpha = 0.07;
+    ctx.lineWidth = 1;
+
+    ctx.stroke();
+  }
+
+  ctx.globalAlpha = 1;
+
+  /* =====================================
+     LIGNE DE FRAPPE
+     ===================================== */
+
+  const lineGradient = ctx.createLinearGradient(
+    boundaryX(0, HIT_Y),
+    HIT_Y,
+    boundaryX(4, HIT_Y),
+    HIT_Y
+  );
+
+  lineGradient.addColorStop(0, "transparent");
+  lineGradient.addColorStop(0.2, skin.accent);
+  lineGradient.addColorStop(0.5, "#ffffff");
+  lineGradient.addColorStop(0.8, skin.accent);
+  lineGradient.addColorStop(1, "transparent");
+
   ctx.beginPath();
+
   ctx.moveTo(boundaryX(0, HIT_Y), HIT_Y);
   ctx.lineTo(boundaryX(4, HIT_Y), HIT_Y);
 
-  ctx.strokeStyle = "#ffffff";
-  ctx.lineWidth = 4;
+  ctx.strokeStyle = lineGradient;
+  ctx.lineWidth = 3;
+
   ctx.shadowColor = skin.accent;
-  ctx.shadowBlur = 20;
+  ctx.shadowBlur = 18;
+
   ctx.stroke();
 
   ctx.restore();
 
   /* =====================================
-   BOUTONS DE FRAPPE PREMIUM
-   ===================================== */
+     TOUCHES FUTURISTES
+     ===================================== */
 
-for (let lane = 0; lane < 4; lane++) {
+  for (let lane = 0; lane < 4; lane++) {
 
-  const x = laneX(lane, HIT_Y + 35);
-  const y = HIT_Y + 35;
+    const x = laneX(lane, HIT_Y + 35);
+    const y = HIT_Y + 35;
 
-  const color = skin.colors[lane];
+    const color = skin.colors[lane];
+    const active = laneFlash[lane] > 0;
 
-  const active = laneFlash[lane] > 0;
+    const width = 65;
+    const height = 46;
 
-  ctx.save();
+    ctx.save();
 
-  // Ombre au sol
-  ctx.beginPath();
+    ctx.translate(x, y);
 
-  ctx.ellipse(
-    x,
-    y + 7,
-    29,
-    14,
-    0,
-    0,
-    Math.PI * 2
-  );
+    /* OMBRE */
 
-  ctx.fillStyle = "rgba(0,0,0,0.65)";
-  ctx.shadowColor = "#000000";
-  ctx.shadowBlur = 12;
-  ctx.fill();
+    ctx.fillStyle = "rgba(0,0,0,0.65)";
 
-  ctx.shadowBlur = 0;
+    ctx.fillRect(
+      -width / 2 + 2,
+      -height / 2 + 7,
+      width,
+      height
+    );
 
-  // Anneau métallique extérieur
-  const metal = ctx.createLinearGradient(
-    x - 28,
-    y - 28,
-    x + 28,
-    y + 28
-  );
+    /* CHÂSSIS ANGULAIRE */
 
-  metal.addColorStop(0, "#ffffff");
-  metal.addColorStop(0.25, "#687487");
-  metal.addColorStop(0.55, "#111827");
-  metal.addColorStop(0.8, "#a9b4c7");
-  metal.addColorStop(1, "#ffffff");
+    function padPath(w, h, cut) {
 
-  ctx.fillStyle = metal;
+      ctx.beginPath();
 
-  ctx.beginPath();
-  ctx.arc(x, y, 28, 0, Math.PI * 2);
-  ctx.fill();
+      ctx.moveTo(-w / 2 + cut, -h / 2);
+      ctx.lineTo(w / 2 - cut, -h / 2);
+      ctx.lineTo(w / 2, -h / 2 + cut);
 
-  // Anneau noir intérieur
-  ctx.fillStyle = "#05070e";
+      ctx.lineTo(w / 2, h / 2 - cut);
+      ctx.lineTo(w / 2 - cut, h / 2);
 
-  ctx.beginPath();
-  ctx.arc(x, y, 24, 0, Math.PI * 2);
-  ctx.fill();
+      ctx.lineTo(-w / 2 + cut, h / 2);
+      ctx.lineTo(-w / 2, h / 2 - cut);
 
-  // Surface bombée colorée
-  const button = ctx.createRadialGradient(
-    x - 8,
-    y - 9,
-    2,
-    x,
-    y,
-    25
-  );
+      ctx.lineTo(-w / 2, -h / 2 + cut);
 
-  button.addColorStop(0, "#ffffff");
-  button.addColorStop(0.2, color);
-  button.addColorStop(0.65, color);
-  button.addColorStop(1, "#071019");
+      ctx.closePath();
+    }
 
-  ctx.fillStyle = button;
+    padPath(width, height, 9);
 
-  ctx.shadowColor = color;
-  ctx.shadowBlur = active ? 30 : 10;
+    ctx.fillStyle = "#050b16";
+    ctx.fill();
 
-  ctx.beginPath();
-  ctx.arc(x, y, 21, 0, Math.PI * 2);
-  ctx.fill();
+    /* CONTOUR NÉON */
 
-  ctx.shadowBlur = 0;
-
-  // Reflet supérieur
-  ctx.beginPath();
-
-  ctx.ellipse(
-    x - 5,
-    y - 10,
-    11,
-    5,
-    -0.25,
-    0,
-    Math.PI * 2
-  );
-
-  ctx.fillStyle = "rgba(255,255,255,0.55)";
-  ctx.fill();
-
-  // Lettre de la touche
-  ctx.font = "bold 19px Arial";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-
-  ctx.fillStyle = "#071019";
-
-  ctx.fillText(
-    KEY_LABELS[lane],
-    x,
-    y + 2
-  );
-
-  // Effet lumineux quand on appuie
-  if (active) {
-
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = active ? 3.5 : 2;
 
     ctx.shadowColor = color;
-    ctx.shadowBlur = 25;
+    ctx.shadowBlur = active ? 28 : 8;
 
-    ctx.beginPath();
-    ctx.arc(x, y, 30, 0, Math.PI * 2);
     ctx.stroke();
 
-  }
+    ctx.shadowBlur = 0;
 
-  ctx.restore();
-}
+    /* SURFACE INTERNE */
+
+    padPath(width - 10, height - 10, 6);
+
+    ctx.fillStyle = active
+      ? color
+      : "#0c1929";
+
+    ctx.fill();
+
+    /* LIGNES TECHNOLOGIQUES */
+
+    ctx.strokeStyle = active
+      ? "#ffffff"
+      : color;
+
+    ctx.globalAlpha = 0.6;
+    ctx.lineWidth = 1;
+
+    ctx.beginPath();
+
+    ctx.moveTo(-22, -12);
+    ctx.lineTo(-13, -12);
+
+    ctx.moveTo(13, -12);
+    ctx.lineTo(22, -12);
+
+    ctx.moveTo(-22, 12);
+    ctx.lineTo(-13, 12);
+
+    ctx.moveTo(13, 12);
+    ctx.lineTo(22, 12);
+
+    ctx.stroke();
+
+    ctx.globalAlpha = 1;
+
+    /* LETTRE */
+
+    ctx.font = "bold 21px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    ctx.fillStyle = active
+      ? "#06101a"
+      : "#ffffff";
+
+    ctx.fillText(
+      KEY_LABELS[lane],
+      0,
+      -2
+    );
+
+    /* BARRE LUMINEUSE */
+
+    ctx.fillStyle = active
+      ? "#ffffff"
+      : color;
+
+    ctx.shadowColor = color;
+    ctx.shadowBlur = active ? 18 : 5;
+
+    ctx.fillRect(
+      -18,
+      height / 2 - 8,
+      36,
+      3
+    );
+
+    /* IMPULSION */
+
+    if (active) {
+
+      const pulse = 1 +
+        Math.sin(time * 30) * 0.06;
+
+      ctx.save();
+
+      ctx.scale(pulse, pulse);
+
+      padPath(width + 10, height + 10, 11);
+
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.5;
+
+      ctx.globalAlpha = 0.65;
+      ctx.shadowBlur = 22;
+
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
 }
 
 function drawNotes() {
