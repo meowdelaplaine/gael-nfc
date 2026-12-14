@@ -1,0 +1,109 @@
+:root{
+  --bg:#070b10; --card:#0e151d; --line:#1d2a38;
+  --green:#9dff00; --cyan:#19e6ff; --text:#e8f1f8; --dim:#8aa0b3;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:radial-gradient(ellipse at 50% 0%,#10281a 0%,var(--bg) 60%);
+  color:var(--text);
+  -webkit-tap-highlight-color:transparent;
+}
+a{color:inherit;text-decoration:none}
+.hidden{display:none!important}
+
+/* ---------- Pages classiques (accueil, noël, archive) ---------- */
+.page{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 18px;gap:14px;max-width:520px;margin:0 auto}
+.tag{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--green);font-size:.8rem;letter-spacing:.08em}
+h1{font-size:2rem;text-align:center;line-height:1.15}
+h1 em{font-style:normal;color:var(--green);text-shadow:0 0 14px rgba(157,255,0,.6)}
+.lead{color:var(--dim);text-align:center}
+.big-btn{
+  display:flex;align-items:center;gap:16px;width:100%;
+  padding:18px 20px;border-radius:16px;
+  background:linear-gradient(180deg,#121c27,#0c131a);
+  border:1px solid var(--line);
+  box-shadow:0 0 0 0 rgba(157,255,0,0);
+  transition:transform .12s,box-shadow .2s,border-color .2s;
+}
+.big-btn:hover,.big-btn:focus-visible{border-color:var(--green);box-shadow:0 0 22px rgba(157,255,0,.25);transform:translateY(-2px)}
+.big-btn:active{transform:scale(.98)}
+.big-btn .ico{font-size:2rem}
+.big-btn b{display:block;font-size:1.15rem}
+.big-btn small{color:var(--dim)}
+.big-btn.xmas:hover{border-color:#ff5a5a;box-shadow:0 0 22px rgba(255,90,90,.3)}
+.big-btn.arch:hover{border-color:var(--cyan);box-shadow:0 0 22px rgba(25,230,255,.3)}
+.foot{color:var(--dim);font-size:.85rem;text-align:center;margin-top:6px}
+.back-link{align-self:flex-start;color:var(--dim);font-size:.95rem}
+.back-link:hover{color:var(--green)}
+.card{width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.card h3{margin-bottom:6px}
+.card p{color:var(--dim);line-height:1.5}
+.btn{
+  font:inherit;color:var(--text);background:#142030;border:1px solid var(--line);
+  padding:.7em 1.2em;border-radius:12px;cursor:pointer;min-width:60%;
+  transition:transform .1s,border-color .2s,box-shadow .2s;
+}
+.btn:hover{border-color:var(--green)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(180deg,#b6ff00,#6fd000);color:#06120a;font-weight:800;border:none;box-shadow:0 0 18px rgba(157,255,0,.45)}
+.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+
+/* ---------- Noël ---------- */
+#snow{position:fixed;inset:0;z-index:0;pointer-events:none}
+.xmas-page{position:relative;z-index:1}
+.xmas-page h1 em{color:#ff6a6a;text-shadow:0 0 14px rgba(255,90,90,.6)}
+#countdown{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.3rem;color:#ffd7d7;text-align:center}
+#gift{animation:pop .6s ease both}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+.gift-msg{white-space:pre-line;font-size:1.05rem;line-height:1.6;color:var(--text)}
+.gift-box{margin-top:12px;font-size:1.2rem;font-weight:700;color:#ffd54a}
+
+/* ---------- Archive ---------- */
+.arch-item{display:block}
+.arch-item .date{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--cyan);font-size:.8rem}
+a.arch-item:hover{border-color:var(--cyan)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.stat b{display:block;font-size:1.4rem;color:var(--green)}
+.stat span{color:var(--dim);font-size:.8rem}
+
+/* ---------- Jeu ---------- */
+.game-body{overflow:hidden;background:#04070b;overscroll-behavior:none;touch-action:none}
+#app{height:100dvh;height:100vh;display:flex;flex-direction:column}
+@supports (height:100dvh){#app{height:100dvh}}
+.topbar{height:46px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:.95rem}
+.topbar a,.topbar button{color:var(--dim);background:none;border:none;font:inherit;cursor:pointer}
+.topbar a:hover,.topbar button:hover{color:var(--green)}
+#totalXp{color:var(--green);font-weight:700}
+#wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+#stage{position:relative;border-radius:14px;overflow:hidden;box-shadow:0 0 40px rgba(157,255,0,.12);touch-action:none;user-select:none;-webkit-user-select:none}
+#c{display:block;width:100%;height:100%;touch-action:none}
+#overlay{position:absolute;inset:0}
+.screen{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:.7em;
+  padding:1.2em;background:rgba(3,6,10,.84);backdrop-filter:blur(3px);text-align:center;
+  font-size:calc(16px * var(--s,1));overflow-y:auto;
+}
+.screen::before,.screen::after{content:"";flex:1 0 0}
+.screen .btn{font-size:1em}
+.title{font-size:2.8em;line-height:.95;font-weight:900;letter-spacing:.04em}
+.title span{color:var(--green);text-shadow:0 0 18px rgba(157,255,0,.7)}
+.sub{color:var(--dim);font-size:.9em;max-width:22em}
+.small{font-size:.8em;color:var(--text)}
+.small.dim{color:var(--dim)}
+.progress{width:80%;height:.6em;background:#16202b;border-radius:99px;overflow:hidden}
+.progress>div{height:100%;width:0;background:linear-gradient(90deg,var(--green),var(--cyan));transition:width .5s}
+#skinGrid{display:grid;grid-template-columns:1fr 1fr;gap:.6em;width:100%}
+.skin{background:#0f1822;border:1px solid var(--line);border-radius:.8em;padding:.5em;font:inherit;color:var(--text);cursor:pointer;text-align:center}
+.skin canvas{width:100%;height:auto;display:block;border-radius:.4em;background:#05080c}
+.skin b{display:block;font-size:.85em;margin-top:.3em}
+.skin small{display:block;font-size:.7em;color:var(--dim)}
+.skin.selected{border-color:var(--green);box-shadow:0 0 14px rgba(157,255,0,.4)}
+.skin.locked{opacity:.55;filter:grayscale(.8);cursor:not-allowed}
+#resGrade{font-size:4.5em;font-weight:900;color:var(--green);text-shadow:0 0 22px rgba(157,255,0,.7);line-height:1}
+.rows{display:grid;grid-template-columns:auto auto;gap:.2em 1.2em;font-size:.9em;text-align:left}
+.rows span:nth-child(odd){color:var(--dim)}
+.rows span:nth-child(even){text-align:right;font-weight:700}
+.unlock{background:rgba(157,255,0,.12);border:1px solid var(--green);color:var(--green);padding:.5em .8em;border-radius:.7em;font-weight:700;font-size:.9em}
