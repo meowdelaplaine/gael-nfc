@@ -1,223 +1,104 @@
 <!DOCTYPE html>
 <html lang="fr">
-
 <head>
-
 <meta charset="utf-8">
-
-<meta
-  name="viewport"
-  content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
->
-
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#080814">
 <title>Hero Game</title>
 
-<link rel="stylesheet" href="style.css?v=2">
-
+<!-- CSS indépendant du site d'accueil -->
+<link rel="stylesheet" href="game.css?v=4">
 </head>
 
 <body class="game-body">
 
 <div id="app">
 
-  <!-- =====================================
-       BARRE SUPÉRIEURE
-       ===================================== -->
-
   <header class="topbar">
-
-    <a href="index.html">
-      ← Menu
-    </a>
-
-    <span id="totalXp">
-      ⭐ 0 pts
-    </span>
-
-    <button
-      type="button"
-      id="pauseBtn"
-      class="hidden"
-      aria-label="Pause"
-    >
+    <a href="index.html">← Menu</a>
+    <span id="totalXp">⭐ 0 pts</span>
+    <button type="button" id="pauseBtn" class="hidden">
       ⏸ Pause
     </button>
-
   </header>
 
-
-  <!-- =====================================
-       ZONE DE JEU
-       ===================================== -->
-
   <div id="wrap">
-
     <div id="stage">
 
       <canvas id="c"></canvas>
 
-
-      <!-- =====================================
-           MENUS
-           ===================================== -->
-
       <div id="overlay">
 
-
-        <!-- MENU PRINCIPAL -->
-
-        <section
-          class="screen"
-          id="screen-menu"
-        >
-
-          <h2 class="title">
-            HERO<br>
-            <span>GAME</span>
-          </h2>
+        <section class="screen" id="screen-menu">
+          <h2 class="title">HERO<br><span>GAME</span></h2>
 
           <p class="sub">
             Suis le rythme, enchaîne les combos
-            et débloque de nouveaux skins.
+            et débloque de nouveaux skins !
           </p>
 
-          <button
-            type="button"
-            class="btn primary"
-            id="btnPlay"
-          >
-            ▶ Jouer
+          <button type="button" class="btn primary" id="btnPlay">
+            ▶ JOUER
           </button>
 
-          <button
-            type="button"
-            class="btn"
-            id="btnSkins"
-          >
-            🎨 Skins
+          <button type="button" class="btn" id="btnSkins">
+            🎨 COLLECTION DE SKINS
           </button>
 
           <div class="progress">
-
             <div id="menuBar"></div>
-
           </div>
 
-          <p
-            class="small"
-            id="menuNext"
-          ></p>
+          <p class="small" id="menuNext"></p>
 
           <p class="small dim">
-            Clavier : D F J K
-            <br>
-            Mobile : touche les 4 colonnes
+            🎸 Clavier : D F J K<br>
+            📱 Mobile : touche les colonnes
           </p>
-
         </section>
 
-
-        <!-- CHOIX DU MORCEAU -->
-
-        <section
-          class="screen hidden"
-          id="screen-songs"
-        >
-
-          <h3>
-            🎵 Choisis un morceau
-          </h3>
-
+        <section class="screen hidden" id="screen-songs">
+          <h3>🎵 Choisis un morceau</h3>
           <div id="songList"></div>
 
-          <button
-            type="button"
-            class="btn"
-            id="btnSongsBack"
-          >
+          <button type="button" class="btn" id="btnSongsBack">
             ← Retour
           </button>
-
         </section>
 
-
-        <!-- SKINS -->
-
-        <section
-          class="screen hidden"
-          id="screen-skins"
-        >
-
-          <h3>
-            🎨 Skins
-          </h3>
+        <section class="screen hidden" id="screen-skins">
+          <h3>🎨 COLLECTION</h3>
 
           <p class="small dim">
-            Touche un skin débloqué
-            pour l'équiper.
+            Débloque des skins pour transformer
+            ta piste et tes médiators !
           </p>
 
           <div id="skinGrid"></div>
 
-          <button
-            type="button"
-            class="btn"
-            id="btnSkinsBack"
-          >
+          <button type="button" class="btn" id="btnSkinsBack">
             ← Retour
           </button>
-
         </section>
 
+        <section class="screen hidden" id="screen-pause">
+          <h3>⏸ PAUSE</h3>
 
-        <!-- PAUSE -->
-
-        <section
-          class="screen hidden"
-          id="screen-pause"
-        >
-
-          <h3>
-            ⏸ Pause
-          </h3>
-
-          <button
-            type="button"
-            class="btn primary"
-            id="btnResume"
-          >
+          <button type="button" class="btn primary" id="btnResume">
             ▶ Reprendre
           </button>
 
-          <button
-            type="button"
-            class="btn"
-            id="btnQuit"
-          >
+          <button type="button" class="btn" id="btnQuit">
             Quitter la partie
           </button>
-
         </section>
 
+        <section class="screen hidden" id="screen-result">
+          <p class="small dim" id="resSong"></p>
 
-        <!-- RÉSULTATS -->
-
-        <section
-          class="screen hidden"
-          id="screen-result"
-        >
-
-          <p
-            class="small dim"
-            id="resSong"
-          ></p>
-
-          <div id="resGrade">
-            A
-          </div>
+          <div id="resGrade">A</div>
 
           <div class="rows">
-
             <span>Score</span>
             <span id="resScore">0</span>
 
@@ -227,108 +108,47 @@
             <span>Combo max</span>
             <span id="resCombo">0</span>
 
-            <span>
-              Perfect / Good / Miss
-            </span>
-
-            <span id="resDetail">
-              0 / 0 / 0
-            </span>
-
+            <span>Perfect / Good / Miss</span>
+            <span id="resDetail">0 / 0 / 0</span>
           </div>
 
+          <div class="unlock hidden" id="resUnlock"></div>
+          <div class="unlock hidden" id="resSecret"></div>
 
-          <!-- SKIN DÉBLOQUÉ -->
+          <p class="small" id="resNext"></p>
 
-          <div
-            class="unlock hidden"
-            id="resUnlock"
-          ></div>
-
-
-          <!-- SECRET -->
-
-          <div
-            class="unlock hidden"
-            id="resSecret"
-          ></div>
-
-
-          <!-- PROGRESSION -->
-
-          <p
-            class="small"
-            id="resNext"
-          ></p>
-
-
-          <!-- BOUTONS -->
-
-          <button
-            type="button"
-            class="btn primary"
-            id="btnAgain"
-          >
+          <button type="button" class="btn primary" id="btnAgain">
             ↻ Rejouer
           </button>
 
-          <button
-            type="button"
-            class="btn"
-            id="btnSongs2"
-          >
+          <button type="button" class="btn" id="btnSongs2">
             🎵 Changer de morceau
           </button>
 
-          <button
-            type="button"
-            class="btn"
-            id="btnSkins2"
-          >
+          <button type="button" class="btn" id="btnSkins2">
             🎨 Skins
           </button>
 
-          <button
-            type="button"
-            class="btn"
-            id="btnMenu"
-          >
+          <button type="button" class="btn" id="btnMenu">
             Menu du jeu
           </button>
-
         </section>
 
       </div>
-
     </div>
-
   </div>
-
 </div>
 
-
-<!-- =====================================
-     AFFICHAGE DES ERREURS
-     ===================================== -->
-
+<!-- Affichage des erreurs -->
 <script>
-
 window.addEventListener("error", function(e) {
-
   const banner = document.createElement("div");
 
-  banner.style.cssText = `
-    position: fixed;
-    left: 0;
-    right: 0;
-    top: 0;
-    z-index: 999;
-    background: #b00020;
-    color: white;
-    font: 12px/1.4 monospace;
-    padding: 10px;
-    white-space: pre-wrap;
-  `;
+  banner.style.cssText =
+    "position:fixed;left:0;right:0;top:0;" +
+    "z-index:999;background:#b00020;color:white;" +
+    "font:12px/1.4 monospace;padding:10px;" +
+    "white-space:pre-wrap";
 
   banner.textContent =
     "ERREUR : " + e.message +
@@ -337,22 +157,12 @@ window.addEventListener("error", function(e) {
     "\nLigne : " + e.lineno;
 
   document.body.appendChild(banner);
-
 });
-
 </script>
 
-
-<!-- =====================================
-     CHARGEMENT DES SCRIPTS
-     ===================================== -->
-
 <script src="config.js"></script>
-
 <script src="isis.js"></script>
-
-<script src="game.js"></script>
+<script src="game.js?v=4"></script>
 
 </body>
-
 </html>
