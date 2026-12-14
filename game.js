@@ -760,109 +760,178 @@ function drawSnowflake(x, y, radius) {
   ctx.stroke();
 }
 
+/* ==========================================
+   MEDIATORS PREMIUM - EFFET 3D
+   ========================================== */
+
 function drawNoteShape(x, y, size, color, skin) {
+
   ctx.save();
 
   ctx.translate(x, y);
 
-  // Rotation légère pour donner du mouvement
-  const rotation =
-    Math.sin(performance.now() / 500) * 0.035;
+  // Légère inclinaison
+  const tilt = Math.sin(
+    performance.now() / 650 + x
+  ) * 0.025;
 
-  ctx.rotate(rotation);
+  ctx.rotate(tilt);
+
+  // Taille affinée
+  const s = size * 0.88;
+
+  function pickPath(offsetY = 0) {
+
+    ctx.beginPath();
+
+    // Pointe inférieure arrondie
+    ctx.moveTo(0, s * 1.15 + offsetY);
+
+    ctx.bezierCurveTo(
+      -s * 0.35,
+      s * 1.02 + offsetY,
+      -s * 1.08,
+      -s * 0.18 + offsetY,
+      -s * 0.88,
+      -s * 0.68 + offsetY
+    );
+
+    // Bord supérieur arrondi
+    ctx.bezierCurveTo(
+      -s * 0.65,
+      -s * 1.23 + offsetY,
+      s * 0.65,
+      -s * 1.23 + offsetY,
+      s * 0.88,
+      -s * 0.68 + offsetY
+    );
+
+    // Côté droit
+    ctx.bezierCurveTo(
+      s * 1.08,
+      -s * 0.18 + offsetY,
+      s * 0.35,
+      s * 1.02 + offsetY,
+      0,
+      s * 1.15 + offsetY
+    );
+
+    ctx.closePath();
+
+  }
+
+  // Ombre sous le médiator
+  ctx.save();
+
+  ctx.translate(2, 5);
+
+  pickPath();
+
+  ctx.fillStyle = "rgba(0,0,0,0.65)";
+  ctx.shadowColor = "#000000";
+  ctx.shadowBlur = 14;
+
+  ctx.fill();
+
+  ctx.restore();
+
+  // Halo lumineux
+  ctx.save();
+
+  pickPath();
 
   ctx.shadowColor = color;
-  ctx.shadowBlur = 20;
+  ctx.shadowBlur = 24;
+  ctx.fillStyle = color;
+  ctx.globalAlpha = 0.55;
 
-  // Forme d'un médiator de guitare
-  ctx.beginPath();
+  ctx.fill();
 
-  ctx.moveTo(0, size * 1.2);
+  ctx.restore();
 
-  ctx.bezierCurveTo(
-    -size * 0.35,
-    size * 0.85,
-    -size * 1.25,
-    -size * 0.35,
-    -size * 0.85,
-    -size * 0.85
-  );
+  // Corps principal
+  pickPath();
 
-  ctx.bezierCurveTo(
-    -size * 0.4,
-    -size * 1.35,
-    size * 0.4,
-    -size * 1.35,
-    size * 0.85,
-    -size * 0.85
-  );
-
-  ctx.bezierCurveTo(
-    size * 1.25,
-    -size * 0.35,
-    size * 0.35,
-    size * 0.85,
-    0,
-    size * 1.2
-  );
-
-  ctx.closePath();
-
-  // Dégradé du médiator
   const gradient = ctx.createLinearGradient(
-    -size,
-    -size,
-    size,
-    size
+    -s,
+    -s,
+    s,
+    s
   );
 
   gradient.addColorStop(0, "#ffffff");
-  gradient.addColorStop(0.22, color);
-  gradient.addColorStop(1, color);
+  gradient.addColorStop(0.15, color);
+  gradient.addColorStop(0.65, color);
+  gradient.addColorStop(1, "#101525");
 
   ctx.fillStyle = gradient;
   ctx.fill();
 
-  // Contour lumineux
-  ctx.shadowBlur = 0;
+  // Contour brillant
   ctx.strokeStyle = "rgba(255,255,255,0.85)";
-  ctx.lineWidth = 2;
+  ctx.lineWidth = Math.max(1, s * 0.07);
   ctx.stroke();
 
-  // Reflet brillant
+  // Reflet supérieur
   ctx.beginPath();
 
   ctx.ellipse(
-    -size * 0.25,
-    -size * 0.45,
-    size * 0.28,
-    size * 0.12,
-    -0.4,
+    -s * 0.24,
+    -s * 0.55,
+    s * 0.38,
+    s * 0.13,
+    -0.3,
     0,
     Math.PI * 2
   );
 
-  ctx.fillStyle = "rgba(255,255,255,0.7)";
+  ctx.fillStyle = "rgba(255,255,255,0.75)";
   ctx.fill();
 
-  // Symbole central selon le skin
-  ctx.fillStyle = "#07111c";
-  ctx.font = "bold " + Math.max(10, size * 0.55) + "px Arial";
+  // Petit reflet secondaire
+  ctx.beginPath();
+
+  ctx.arc(
+    s * 0.35,
+    -s * 0.3,
+    s * 0.09,
+    0,
+    Math.PI * 2
+  );
+
+  ctx.fillStyle = "rgba(255,255,255,0.5)";
+  ctx.fill();
+
+  // Symbole du skin
+  const symbols = {
+    classic: "★",
+    neon: "✦",
+    shuriken: "✧",
+    dragon: "◆",
+    gold: "♛",
+    christmas: "❄"
+  };
+
+  const symbol = symbols[skin.id] || "★";
+
+  ctx.fillStyle = "#101525";
+
+  ctx.font =
+    "bold " + Math.max(10, s * 0.55) + "px Arial";
+
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
 
-  let symbol = "★";
-
-  if (skin.id === "neon") symbol = "✦";
-  if (skin.id === "shuriken") symbol = "✧";
-  if (skin.id === "dragon") symbol = "◆";
-  if (skin.id === "gold") symbol = "♛";
-  if (skin.id === "christmas") symbol = "❄";
-
-  ctx.fillText(symbol, 0, -size * 0.1);
+  ctx.fillText(
+    symbol,
+    0,
+    -s * 0.08
+  );
 
   ctx.restore();
+
 }
+
 
   if (skin.shape !== "snowflake") {
     ctx.shadowBlur = 0;
