@@ -19,6 +19,11 @@
     <div class="stat"><b id="sPlays">0</b><span>parties jouées</span></div>
   </div>
 
+  <div class="card hidden" id="secretBox" style="border-color:var(--green)">
+    <h3>✦ Fragment retrouvé</h3>
+    <p id="secretTxt"></p>
+  </div>
+
   <div id="list" style="width:100%;display:flex;flex-direction:column;gap:12px"></div>
 </main>
 
@@ -33,6 +38,12 @@
   document.getElementById('sBest').textContent = get('best', 0).toLocaleString('fr-FR');
   document.getElementById('sSkins').textContent = th.filter(function(t){ return t <= total; }).length + '/' + th.length;
   document.getElementById('sPlays').textContent = get('plays', 0);
+
+  // Fragment secret (visible seulement une fois le niveau caché atteint)
+  if (get('secret', 0)) {
+    document.getElementById('secretTxt').textContent = C.secretText || '';
+    document.getElementById('secretBox').classList.remove('hidden');
+  }
 
   var list = document.getElementById('list');
   (C.archive || []).forEach(function(a){
