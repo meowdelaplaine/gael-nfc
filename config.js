@@ -35,19 +35,19 @@ window.CONFIG = {
   songs: [
     {
       name: "Morceau 1",
-      bpm: 100,
+      bpm: 90,
       level: "Facile",
       approach: 1.7
     },
     {
       name: "Morceau 2",
-      bpm: 120,
+      bpm: 118,
       level: "Normal",
       approach: 1.6
     },
     {
       name: "Morceau 3",
-      bpm: 140,
+      bpm: 126,
       level: "Difficile",
       approach: 1.5
     }
@@ -57,8 +57,8 @@ window.CONFIG = {
   secretPoints: 300000,
 
   secretText:
-    "Ouvre et referme : trois fois la terre, " +
-    "deux fois la soie. Une fois, endors-toi. " +
+    "Ouvre et referme : Trois fois la terre, " +
+    "Deux fois la soie. Une fois, endors-toi. " +
     "Puis effleure-la.",
 
   // Noël
@@ -67,10 +67,10 @@ window.CONFIG = {
   noelTitle: "Joyeux Noël 🎄",
 
   noelMessage:
-    "Écris ici ton message personnel pour Noël.",
+    "J'espère que tu as pu lire ma lettre hihi.",
 
   noelGift:
-    "🎁 Ton cadeau : décris ton cadeau ici.",
+    "🎁 Ton cadeau : ce tag NFC! Tu peux changer le lien si besoin!",
 
   // Archives
   archive: [
