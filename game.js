@@ -190,7 +190,8 @@ const SONGS = defaults.map((s, i) => {
     ...c,
     bpm: clamp(c.bpm ?? s.bpm, 40, 220),
     approach: clamp(c.approach ?? s.approach, 1, 3),
-    offset: clamp(c.offset ?? s.offset, 0, 30)
+    offset: clamp(c.offset ?? s.offset, 0, 30),
+    length: clamp(c.length ?? s.length ?? 0, 0, 900)
   };
 });
 
@@ -463,14 +464,18 @@ function chart() {
   beatLength = 60 / SONGS[songIndex].bpm;
 
   const offset = musicBuffer ? SONGS[songIndex].offset : 0;
+  const len = SONGS[songIndex].length;
+
+  const songLen = musicBuffer
+    ? (len > 0
+        ? Math.min(len, musicBuffer.duration)
+        : musicBuffer.duration)
+    : 0;
 
   const bars = musicBuffer
     ? Math.max(
-        8,
-        Math.floor(
-          (musicBuffer.duration - offset - 2) /
-          (4 * beatLength)
-        ) - 2
+        4,
+        Math.floor((songLen - offset) / (4 * beatLength)) - 3
       )
     : 30;
 
@@ -525,7 +530,7 @@ function chart() {
   out.sort((a, b) => a.time - b.time);
 
   duration = musicBuffer
-    ? offset + musicBuffer.duration
+    ? songLen
     : 34 * 4 * beatLength;
 
   return out;
@@ -1606,6 +1611,15 @@ async function startGame() {
     musicSource.buffer = musicBuffer;
     musicSource.connect(musicGain);
     musicSource.start(startTime);
+
+    // Coupe la musique avec un fondu si la partie est plus courte
+    if (duration < musicBuffer.duration) {
+      const end = startTime + duration;
+
+      musicGain.gain.setValueAtTime(0.9, end - 1.5);
+      musicGain.gain.linearRampToValueAtTime(0, end);
+      musicSource.stop(end + 0.05);
+    }
   }
 
   state = "playing";
@@ -1854,7 +1868,7 @@ function update(dt) {
     audio.currentTime - startTime
   );
 
-   while (
+  while (
     nextBeat * beatLength <= songTime &&
     nextBeat * beatLength < duration
   ) {
@@ -1912,6 +1926,7 @@ function render(dt) {
     ctx.restore();
   }
 }
+
 function loop(t) {
   if (!lastFrame) {
     lastFrame = t;
