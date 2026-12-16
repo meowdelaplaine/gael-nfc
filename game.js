@@ -158,19 +158,19 @@ const skinNow = () => {
 const defaults = [
   {
     name: "Morceau 1",
-    bpm: 100,
+    bpm: 90,
     level: "Facile",
     approach: 1.7
   },
   {
     name: "Morceau 2",
-    bpm: 120,
+    bpm: 118,
     level: "Normal",
     approach: 1.6
   },
   {
     name: "Morceau 3",
-    bpm: 140,
+    bpm: 126,
     level: "Difficile",
     approach: 1.5
   }
