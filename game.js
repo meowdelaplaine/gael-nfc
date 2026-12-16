@@ -160,19 +160,25 @@ const defaults = [
     name: "Morceau 1",
     bpm: 90,
     level: "Facile",
-    approach: 1.7
+    approach: 1.7,
+    file: "Music/song1.mp3",
+    offset: 0
   },
   {
     name: "Morceau 2",
     bpm: 118,
     level: "Normal",
-    approach: 1.6
+    approach: 1.6,
+    file: "Music/song2.mp3",
+    offset: 0
   },
   {
     name: "Morceau 3",
     bpm: 126,
     level: "Difficile",
-    approach: 1.5
+    approach: 1.5,
+    file: "Music/song3.mp3",
+    offset: 0
   }
 ];
 
@@ -182,10 +188,12 @@ const SONGS = defaults.map((s, i) => {
   return {
     ...s,
     ...c,
-    bpm: clamp(c.bpm ?? s.bpm, 70, 180),
-    approach: clamp(c.approach ?? s.approach, 1, 3)
+    bpm: clamp(c.bpm ?? s.bpm, 40, 220),
+    approach: clamp(c.approach ?? s.approach, 1, 3),
+    offset: clamp(c.offset ?? s.offset, 0, 30)
   };
 });
+
 
 const CHORDS = [
   [
@@ -285,7 +293,36 @@ fit();
 let audio = null;
 let startTime = 0;
 
+let musicSource = null;
+let musicBuffer = null;
+let musicGain = null;
+let loadToken = 0;
+const rawMusic = {};
+
+async function loadMusic(i, ac) {
+  const url = SONGS[i].file;
+  if (!url) return null;
+
+  try {
+    if (!rawMusic[i]) {
+      const res = await fetch(encodeURI(url));
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      rawMusic[i] = await res.arrayBuffer();
+    }
+
+    return await ac.decodeAudioData(rawMusic[i].slice(0));
+  } catch (err) {
+    console.warn("Musique non chargée :", url, err);
+    return null;
+  }
+}
+
 function stopAudio() {
+  if (musicSource) {
+    try { musicSource.stop(); } catch {}
+    musicSource = null;
+  }
+
   if (audio) {
     const a = audio;
     audio = null;
@@ -425,6 +462,18 @@ function rng(seed) {
 function chart() {
   beatLength = 60 / SONGS[songIndex].bpm;
 
+  const offset = musicBuffer ? SONGS[songIndex].offset : 0;
+
+  const bars = musicBuffer
+    ? Math.max(
+        8,
+        Math.floor(
+          (musicBuffer.duration - offset - 2) /
+          (4 * beatLength)
+        ) - 2
+      )
+    : 30;
+
   const random = rng(2026 + songIndex * 137);
   const out = [];
 
@@ -434,13 +483,14 @@ function chart() {
     [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5]
   ];
 
-  for (let bar = 0; bar < 30; bar++) {
+  for (let bar = 0; bar < bars; bar++) {
     for (const b of patterns[songIndex]) {
       if (random() < 0.12) continue;
 
       const lane = Math.floor(random() * 4);
 
       const time =
+        offset +
         (2 + bar) * 4 * beatLength +
         b * beatLength;
 
@@ -474,10 +524,13 @@ function chart() {
 
   out.sort((a, b) => a.time - b.time);
 
-  duration = 34 * 4 * beatLength;
+  duration = musicBuffer
+    ? offset + musicBuffer.duration
+    : 34 * 4 * beatLength;
 
   return out;
 }
+
 
 /* ==========================================
    GEOMETRIE
@@ -1505,11 +1558,23 @@ function showSkins() {
    DEMARRAGE ET PAUSE
    ========================================== */
 
-function startGame() {
+async function startGame() {
   if (!initAudio()) {
     alert("Web Audio indisponible");
     return;
   }
+
+  const ac = audio;
+  const token = ++loadToken;
+
+  state = "loading";
+  $("#pauseBtn").classList.add("hidden");
+  showScreen(null);
+
+  musicBuffer = await loadMusic(songIndex, ac);
+
+  // Annule si le joueur a quitté pendant le chargement
+  if (token !== loadToken || audio !== ac) return;
 
   notes = chart();
 
@@ -1531,6 +1596,17 @@ function startGame() {
 
   startTime = audio.currentTime + 0.6;
   lastFrame = performance.now();
+
+  if (musicBuffer) {
+    musicGain = audio.createGain();
+    musicGain.gain.value = 0.9;
+    musicGain.connect(audio.destination);
+
+    musicSource = audio.createBufferSource();
+    musicSource.buffer = musicBuffer;
+    musicSource.connect(musicGain);
+    musicSource.start(startTime);
+  }
 
   state = "playing";
 
@@ -1619,7 +1695,7 @@ function hitLane(lane) {
   feedbackTime = 0.45;
 
   burst(lane, skinNow().colors[lane]);
-  tone(closest.freq, 0.3, 0.12);
+  tone(closest.freq, 0.2, musicBuffer ? 0.03 : 0.12);
 
   // Déblocage de Noël
   if (
@@ -1778,11 +1854,11 @@ function update(dt) {
     audio.currentTime - startTime
   );
 
-  while (
+   while (
     nextBeat * beatLength <= songTime &&
     nextBeat * beatLength < duration
   ) {
-    beatSound(nextBeat);
+    if (!musicBuffer) beatSound(nextBeat);
     nextBeat++;
   }
 
@@ -1826,8 +1902,16 @@ function render(dt) {
 
     drawIsis(state === "playing" ? dt : 0);
   }
-}
 
+  if (state === "loading") {
+    ctx.save();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 24px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("Chargement…", W / 2, H / 2);
+    ctx.restore();
+  }
+}
 function loop(t) {
   if (!lastFrame) {
     lastFrame = t;
