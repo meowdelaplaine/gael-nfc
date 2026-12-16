@@ -37,19 +37,25 @@ window.CONFIG = {
       name: "Morceau 1",
       bpm: 90,
       level: "Facile",
-      approach: 1.7
+      approach: 1.7,
+      file: "Music/song1.mp3",
+      offset: 0
     },
     {
       name: "Morceau 2",
       bpm: 118,
       level: "Normal",
-      approach: 1.6
+      approach: 1.6,
+      file: "Music/song2.mp3",
+      offset: 0
     },
     {
       name: "Morceau 3",
       bpm: 126,
       level: "Difficile",
-      approach: 1.5
+      approach: 1.5,
+      file: "Music/song3.mp3",
+      offset: 0
     }
   ],
 
