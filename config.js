@@ -32,6 +32,7 @@ window.CONFIG = {
   },
 
   // Morceaux
+  // length = durée maximale de la partie en secondes (0 = chanson entière)
   songs: [
     {
       name: "Morceau 1",
@@ -39,7 +40,8 @@ window.CONFIG = {
       level: "Facile",
       approach: 1.7,
       file: "Music/song1.mp3",
-      offset: 0
+      offset: 0,
+      length: 90
     },
     {
       name: "Morceau 2",
@@ -47,7 +49,8 @@ window.CONFIG = {
       level: "Normal",
       approach: 1.6,
       file: "Music/song2.mp3",
-      offset: 0
+      offset: 0,
+      length: 90
     },
     {
       name: "Morceau 3",
@@ -55,7 +58,8 @@ window.CONFIG = {
       level: "Difficile",
       approach: 1.5,
       file: "Music/song3.mp3",
-      offset: 0
+      offset: 0,
+      length: 90
     }
   ],
 
